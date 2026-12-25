@@ -148,3 +148,12 @@ view, text, input, textarea, button, scroll-view {
   align-items: center;
   justify-content: center;
 }
+
+
+page{color:#35312d}
+.card{border-radius:32rpx;box-shadow:0 6rpx 24rpx rgba(67,53,32,.035)}
+button.btn-primary{background:#44745e;border-radius:28rpx;box-shadow:0 6rpx 14rpx rgba(54,91,70,.09);height:100rpx;line-height:100rpx;font-size:31rpx}
+button.btn-primary:not([size]){width:100%;padding:0 20rpx}
+button.btn-secondary{border-radius:28rpx}
+.status-started{background:#e5f2e9;color:#31664c}
+

@@ -1,7 +1,6 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/schedule/schedule",
     "pages/tasks/tasks",
     "pages/timer/timer",
     "pages/profile/profile"
@@ -14,8 +13,8 @@
     "backgroundColor": "#FAF8F5"
   },
   "tabBar": {
-    "color": "#9B9186",
-    "selectedColor": "#4E7A65",
+    "color": "#786F64",
+    "selectedColor": "#35664E",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
@@ -26,26 +25,14 @@
         "selectedIconPath": "assets/icons/home-active.png"
       },
       {
-        "pagePath": "pages/schedule/schedule",
-        "text": "日程",
+        "pagePath": "pages/tasks/tasks",
+        "text": "计划",
         "iconPath": "assets/icons/calendar.png",
         "selectedIconPath": "assets/icons/calendar-active.png"
       },
       {
-        "pagePath": "pages/tasks/tasks",
-        "text": "清单",
-        "iconPath": "assets/icons/tasks.png",
-        "selectedIconPath": "assets/icons/tasks-active.png"
-      },
-      {
-        "pagePath": "pages/timer/timer",
-        "text": "5分钟",
-        "iconPath": "assets/icons/timer.png",
-        "selectedIconPath": "assets/icons/timer-active.png"
-      },
-      {
         "pagePath": "pages/profile/profile",
-        "text": "画像",
+        "text": "我的节奏",
         "iconPath": "assets/icons/profile.png",
         "selectedIconPath": "assets/icons/profile-active.png"
       }

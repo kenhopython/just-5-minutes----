@@ -3,7 +3,7 @@
   <view class="month-bar flex-between">
     <view class="month-nav">
       <view class="nav-arrow" bindtap="onPrevMonth">‹</view>
-      <text class="month-title">{{year}}年{{month}}月</text>
+      <text class="month-title" bindtap="toggleMonth">{{year}}年{{month}}月</text>
       <view class="nav-arrow" bindtap="onNextMonth">›</view>
     </view>
     <view class="today-btn" bindtap="onJumpToday">今</view>
@@ -95,9 +95,6 @@
 
     <view class="day-empty" wx:else>当天暂无日程</view>
   </view>
-
-  <!-- 右下角悬浮 + 按钮 -->
-  <view class="fab-add" bindtap="openAddModal">+</view>
 
   <!-- 添加日程弹窗（短标签、选紧急度、选分类） -->
   <view class="modal-mask" wx:if="{{showAddModal}}" bindtap="closeAddModal">

@@ -1,10 +1,7 @@
 <view class="profile-page">
+  <view class="rhythm"><view><view class="rhythm-label">今天，你已经开始了</view><view class="rhythm-count">{{stats.todayStartCount}} 次</view></view><image src="/assets/xiaowu.svg" mode="aspectFit"/></view>
   <!-- 正向足迹统计 -->
   <view class="card stats-grid">
-    <view class="stat-cell">
-      <view class="stat-num">{{stats.todayStartCount}}</view>
-      <view class="stat-label">今日开始</view>
-    </view>
     <view class="stat-cell">
       <view class="stat-num">{{stats.totalStartCount}}</view>
       <view class="stat-label">累计启动</view>
@@ -50,6 +47,20 @@
     </view>
   </view>
 
+  <!-- 留给未来的话 -->
+  <view class="card" wx:if="{{futureNotes.length > 0}}">
+    <view class="section-header flex-between">
+      <text class="section-title">未来便签</text>
+    </view>
+    <view class="notes-list">
+      <view class="future-item" wx:for="{{futureNotes}}" wx:key="id">
+        <text class="future-content">“{{item.content}}”</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="more-row" bindtap="toggleMore">日程分析与设置 <text>{{more?'︿':'﹀'}}</text></view>
+  <block wx:if="{{more}}">
   <!-- 日程标签与紧急度分析 -->
   <view class="card">
     <view class="section-header flex-between">
@@ -80,21 +91,9 @@
     </view>
   </view>
 
-  <!-- 留给未来的话 -->
-  <view class="card" wx:if="{{futureNotes.length > 0}}">
-    <view class="section-header flex-between">
-      <text class="section-title">未来便签</text>
-    </view>
-    <view class="notes-list">
-      <view class="future-item" wx:for="{{futureNotes}}" wx:key="id">
-        <text class="future-content">“{{item.content}}”</text>
-      </view>
-    </view>
-  </view>
-
   <!-- 底部精简同步与演示工具 -->
   <view class="demo-tools">
-    <view class="sync-row">
+    <view class="sync-row" wx:if="{{firebaseEnabled}}">
       <view class="sync-dot {{firebaseEnabled ? 'sync-on' : ''}}"></view>
       <text class="sync-label">{{firebaseEnabled ? 'Firebase 云同步' : '本地模式（可接入 Firebase）'}}</text>
       <text class="demo-link" wx:if="{{firebaseEnabled}}" bindtap="onManualSync">同步</text>
@@ -105,4 +104,5 @@
       <text class="demo-link" bindtap="onClearData">清空</text>
     </view>
   </view>
+  </block>
 </view>

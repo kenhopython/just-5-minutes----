@@ -6,8 +6,8 @@ const app = getApp();
 Page({
   data: {
     taskTitle: '',
-    quickExamples: ['写论文', '高数作业', '背单词', '复习课件'],
-    previewCategory: '',
+    quickExamples: ['写作业', '背单词', '写报告', '复习测验'],
+    expanded: false, previewCategory: '',
     previewSteps: [],
     showIfThen: false,
     ifCondition: '',
@@ -62,7 +62,7 @@ Page({
     }
 
     app.setActiveTaskId(targetTask.id);
-    wx.switchTab({
+    wx.navigateTo({
       url: '/pages/timer/timer'
     });
   },
@@ -81,9 +81,10 @@ Page({
 
   updateBreakdownPreview(text) {
     const trimmed = (text || '').trim();
+    this.setData({expanded:false, showIfThen:false, previewSteps:[], previewCategory:'', ifCondition:'', thenAction:''});
     if (!trimmed) {
       this.setData({
-        previewCategory: '',
+        expanded: false, previewCategory: '',
         previewSteps: [],
         ifCondition: '',
         thenAction: ''
@@ -101,6 +102,8 @@ Page({
       });
     });
   },
+
+  toggleSteps() { this.setData({ expanded: !this.data.expanded }); },
 
   toggleIfThen() {
     this.setData({ showIfThen: !this.data.showIfThen });
@@ -137,14 +140,14 @@ Page({
 
     this.setData({
       taskTitle: '',
-      previewCategory: '',
+      expanded: false, previewCategory: '',
       previewSteps: [],
       showIfThen: false,
       ifCondition: '',
       thenAction: ''
     });
 
-    wx.switchTab({
+    wx.navigateTo({
       url: '/pages/timer/timer'
     });
   },
@@ -166,7 +169,7 @@ Page({
 
     this.setData({
       taskTitle: '',
-      previewCategory: '',
+      expanded: false, previewCategory: '',
       previewSteps: [],
       showIfThen: false,
       ifCondition: '',
@@ -181,7 +184,7 @@ Page({
     const task = this.data.latestStartedTask;
     if (!task) return;
     app.setActiveTaskId(task.id);
-    wx.switchTab({
+    wx.navigateTo({
       url: '/pages/timer/timer'
     });
   }

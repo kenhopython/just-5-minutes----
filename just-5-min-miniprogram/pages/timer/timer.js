@@ -36,11 +36,22 @@ Page({
   timerHandle: null,
 
   onShow() {
-    this.syncActiveTask();
+    if (!this.data.currentTask) {
+      this.syncActiveTask();
+      this.onStartTimer();
+    } else if (this.data.isRunning) {
+      this.tick();
+      this.startInterval();
+    }
   },
+
+  onHide() { this.clearTimer(); },
 
   onUnload() {
     this.clearTimer();
+    if (!this.saved && this.data.hasCountedStart && this.data.currentTask) {
+      wx.setStorageSync('just5_resume_'+this.data.currentTask.id, this.elapsed());
+    }
   },
 
   syncActiveTask() {
@@ -100,33 +111,36 @@ Page({
     return `${m}:${s}`;
   },
 
+  elapsed() {
+    return (this.baseSeconds || 0) + (this.data.isRunning ? Math.max(0, Math.floor((Date.now() - this.since) / 1000)) : 0);
+  },
+
+  tick() {
+    const next = this.elapsed();
+    const reached = next >= TARGET_SECONDS;
+    const patch = {
+      elapsedSeconds: next, formattedTime: this.formatSeconds(next),
+      progressDeg: Math.min(360, Math.round(next * 360 / TARGET_SECONDS)),
+      reachedFiveMin: reached
+    };
+    if (reached && !this.data.reachedFiveMin) {
+      wx.vibrateShort({type:'light'});
+      patch.whisperText = '已经陪你做了 5 分钟，想继续就继续吧。';
+    }
+    this.setData(patch);
+  },
+
   startInterval() {
     this.clearTimer();
-    this.timerHandle = setInterval(() => {
-      const next = this.data.elapsedSeconds + 1;
-      const reachedFiveMin = next >= TARGET_SECONDS;
-      const ratio = Math.min(1, next / TARGET_SECONDS);
-      const progressDeg = Math.round(ratio * 360);
-
-      const patch = {
-        elapsedSeconds: next,
-        formattedTime: this.formatSeconds(next),
-        progressDeg,
-        reachedFiveMin
-      };
-
-      if (next === TARGET_SECONDS) {
-        wx.vibrateShort({ type: 'medium' });
-        patch.whisperText = '5 分钟到啦，想继续就顺势做下去。';
-      }
-
-      this.setData(patch);
-    }, 1000);
+    this.timerHandle = setInterval(() => this.tick(), 1000);
   },
 
   onStartTimer() {
     const task = this.data.currentTask;
-    if (!this.data.hasCountedStart) {
+    const previous = task ? wx.getStorageSync('just5_resume_'+task.id) : '';
+    this.baseSeconds = typeof previous === 'number' ? previous : 0;
+    this.since = Date.now();
+    if (!this.data.hasCountedStart && typeof previous !== 'number') {
       storage.markTaskStarted(task ? task.id : '');
       if (task) {
         const refreshed = storage.getTaskById(task.id);
@@ -137,12 +151,15 @@ Page({
     this.setData({
       isRunning: true,
       hasCountedStart: true,
-      whisperText: '已经开始啦。'
+      whisperText: this.baseSeconds ? '欢迎回来。' : '已经开始啦。', reachedFiveMin: this.baseSeconds >= TARGET_SECONDS
     });
+    this.tick();
     this.startInterval();
   },
 
   onPauseTimer() {
+    this.tick();
+    this.baseSeconds = this.data.elapsedSeconds;
     this.clearTimer();
     this.setData({
       isRunning: false,
@@ -151,6 +168,7 @@ Page({
   },
 
   onResumeTimer() {
+    this.since = Date.now();
     this.setData({
       isRunning: true,
       whisperText: '欢迎回来。'
@@ -168,6 +186,7 @@ Page({
   },
 
   onOpenWrapUp() {
+    if(this.data.isRunning) this.onPauseTimer();
     this.clearTimer();
     const mins = Math.max(1, Math.round(this.data.elapsedSeconds / 60));
     this.setData({
@@ -183,6 +202,7 @@ Page({
 
   onCancelWrapUp() {
     this.setData({ showWrapUpModal: false });
+    this.onResumeTimer();
   },
 
   onSelectBlocker(e) {
@@ -209,6 +229,7 @@ Page({
   },
 
   onConfirmWrapUp() {
+    if(this.saved) return;
     const { currentTask, elapsedSeconds, selectedBlocker, markAsDone, futureNote } = this.data;
     const blockerKey = selectedBlocker && selectedBlocker !== 'smooth' ? selectedBlocker : '';
 
@@ -221,22 +242,11 @@ Page({
       futureNote
     });
 
-    this.setData({ showWrapUpModal: false });
-    this.resetTimerState();
-
-    wx.showToast({
-      title: markAsDone ? '已完成' : '已归档',
-      icon: 'none'
+    this.saved = true;
+    if (currentTask) wx.removeStorageSync('just5_resume_'+currentTask.id);
+    wx.switchTab({
+      url: blockerKey ? '/pages/profile/profile' : '/pages/tasks/tasks',
+      success: () => wx.showToast({title:markAsDone?'已完成':'已记下这次开始',icon:'none'})
     });
-
-    if (blockerKey) {
-      setTimeout(() => {
-        wx.switchTab({
-          url: '/pages/profile/profile'
-        });
-      }, 500);
-    } else {
-      this.syncActiveTask();
-    }
   }
 });

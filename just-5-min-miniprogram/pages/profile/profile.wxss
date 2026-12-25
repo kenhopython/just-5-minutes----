@@ -191,3 +191,13 @@
 .demo-sep {
   color: #CFC6BC;
 }
+
+
+.rhythm{display:flex;align-items:center;justify-content:space-between;background:#e5f2e9;border-radius:32rpx;padding:22rpx 36rpx;margin-bottom:20rpx;color:#365e49}
+.rhythm image{width:210rpx;height:174rpx}
+.rhythm-label{font-size:27rpx}
+.rhythm-count{font-size:60rpx;font-weight:700}
+.stats-grid{grid-template-columns:repeat(3,1fr)}
+.stat-cell{flex:1}
+.more-row{display:flex;justify-content:space-between;font-size:28rpx;padding:24rpx 8rpx;color:#52745f}
+

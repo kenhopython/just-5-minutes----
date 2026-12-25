@@ -9,7 +9,7 @@
 ```text
 just-5-min-miniprogram/
 ├── app.js                    # 小程序入口（初始化存储 + Firebase 启动同步）
-├── app.json                  # 5 页底部导航配置（开始 / 日程 / 清单 / 5分钟 / 画像）
+├── app.json                  # 3 个底部入口（开始 / 计划 / 我的节奏）
 ├── app.wxss                  # 全局暖色极简样式
 ├── project.config.json       # 微信开发者工具工程配置
 ├── assets/icons/             # 底部 5 个导航图标（共 10 张 81x81 PNG）
@@ -19,28 +19,20 @@ just-5-min-miniprogram/
 │   └── storage.js            # 日程、三态任务、提醒识别、标签分析与卡点画像数据层
 └── pages/
     ├── index/                # 开始页：临近测验/作业「先5分钟练习」提醒 + 单一提问 + 拆步
-    ├── schedule/             # 日程页：月历网格 + 彩色标签条 + 紧急度选择 + 悬浮添加
+    ├── schedule/             # 计划内日程组件：周历与月历切换 + 事件圆点 + 紧急度选择 + 悬浮添加
     ├── tasks/                # 清单页：三态制（待开始→已开始→已完成）+ if-then 启动句
     ├── timer/                # 5分钟页：极简圆环正向计时 +「我还在做」+ 卡点归档
     └── profile/              # 画像页：四类卡点分布 + 日程标签/紧急度分析 + 同步管理
 ```
 
-## 接入 Firebase 步骤
+## 运行和体验
 
-1. 前往 [Firebase 控制台](https://console.firebase.google.com/) 创建项目，并启用 **Realtime Database**。
-2. 打开 `utils/firebase.js`，修改 `FIREBASE_CONFIG`：
-   ```js
-   const FIREBASE_CONFIG = {
-     enabled: true,
-     databaseURL: 'https://你的项目ID-default-rtdb.firebaseio.com',
-     authToken: '' // 若开启鉴权规则，填入对应的 token
-   };
-   ```
-3. **开发调试**：在微信开发者工具右上角 **详情 → 本地设置** 中勾选 **「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」** 即可直接读写 Firebase。
-4. **正式发布**：在微信公众平台 **开发管理 → 服务器域名 → request合法域名** 中加入你的 Firebase 数据库域名（如 `https://你的项目ID-default-rtdb.firebaseio.com`）。
+在微信开发者工具导入含 project.config.json 的项目根目录。无需安装 npm 依赖。
 
-## 体验完整流程
+1. 点「开始」的快捷词或输入任务，确认第一步，按一次开始正向计时。返回后可以从原任务续做。
+2. 在「计划」切换清单和日程。点月份展开月历。清单中的「查看步骤」可展开启动句和其他步骤。
+3. 点「收工」记录卡点。「我的节奏」展示建议及统计；点「日程分析与设置」可管理演示数据。清空操作会移除记录。
 
-1. 打开微信开发者工具 → **导入项目** → 选择 `just-5-min-miniprogram`。
-2. 可先到 **「画像」** 页底部点击 **「演示数据」**，自动填充本月日程（含今天/明天的测验与作业）、任务清单与画像数据。
-3. 切回 **「开始」** 页即可看到自动识别出的临近测验/作业提醒，点击 **「先5分钟练习」** 直接进入极简 5 分钟陪跑。
+## 本机模式
+
+Firebase 默认关闭。utils/firebase.js 的 databaseURL 和 authToken 均为空，未配置时不显示同步入口。以后接入前须另行配置身份验证、数据库访问规则和微信请求域名。请勿在客户端写入长期密钥。自动拆步默认使用本地模板。

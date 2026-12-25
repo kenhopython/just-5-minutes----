@@ -444,3 +444,6 @@
   width: 100%;
   margin-top: 12rpx;
 }
+
+.calendar-grid .cell-events{width:100%;min-width:0}
+.day-panel .ev-go,.day-panel .panel-add{background:#31664f;color:white;padding:14rpx 22rpx;border-radius:999rpx;font-weight:600}

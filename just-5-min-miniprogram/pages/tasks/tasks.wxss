@@ -63,6 +63,63 @@
   color: #FFFFFF;
 }
 
+.group-section {
+  margin-bottom: 18rpx;
+}
+
+.group-header {
+  padding: 12rpx 8rpx 16rpx;
+}
+
+.group-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.group-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+}
+
+.group-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #3B342E;
+}
+
+.group-count {
+  font-size: 21rpx;
+  font-weight: 600;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.group-arrow {
+  font-size: 24rpx;
+  color: #ABA298;
+}
+
+.cat-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.cat-chip {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  background-color: #FAF8F5;
+  color: #6B6258;
+  border: 2rpx solid #EAE3DA;
+}
+
+.cat-chip-active {
+  font-weight: 600;
+}
+
 .task-card {
   padding: 28rpx;
 }
@@ -354,3 +411,13 @@
   line-height: 88rpx;
   font-size: 28rpx;
 }
+
+
+.plan-tabs{margin:16rpx 32rpx 0;display:flex;background:#eeeae2;border-radius:24rpx;padding:8rpx}
+.plan-tabs view{flex:1;text-align:center;color:#70685e;padding:15rpx 0}
+.plan-tabs .chosen{background:white;border-radius:18rpx;color:#37664c;font-weight:600}
+.summary{font-size:27rpx;color:#70685e;margin-top:12rpx}
+.steps-link{color:#416f59;padding:16rpx 0 8rpx;font-size:25rpx}
+.stats-banner{background:#e5f2e9;padding:24rpx 28rpx}
+.modal-btns button.modal-btn-half:not([size]){width:0;flex:1;padding:0 10rpx;height:90rpx;line-height:90rpx}
+

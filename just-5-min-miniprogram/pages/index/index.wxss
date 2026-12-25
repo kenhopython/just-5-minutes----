@@ -2,41 +2,6 @@
   padding: 24rpx 36rpx 80rpx;
 }
 
-.top-bar {
-  margin-bottom: 32rpx;
-}
-
-.brand-pill {
-  display: inline-flex;
-  align-items: center;
-  background-color: #EFEAE2;
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-}
-
-.brand-dot {
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%;
-  background-color: #5A8A73;
-  margin-right: 10rpx;
-}
-
-.brand-text {
-  font-size: 24rpx;
-  color: #5E564E;
-  font-weight: 500;
-}
-
-.today-pill {
-  font-size: 23rpx;
-  color: #4E7A65;
-  background-color: #E8F3ED;
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-}
-
-/* 即将到来的测验/作业轻提醒 */
 .upcoming-wrap {
   display: flex;
   flex-direction: column;
@@ -302,3 +267,27 @@
   color: #5C534A;
   line-height: 1.5;
 }
+
+
+.welcome{text-align:center;padding:12rpx 0 42rpx}
+.buddy{width:260rpx;height:206rpx;display:block;margin:auto}
+.hello,.gentle,.fold{font-size:25rpx;color:#786e63;text-align:center}
+.hello{margin:8rpx 0 18rpx;color:#50775f}
+.hero-title{font-size:46rpx;letter-spacing:1rpx}
+.task-input{background:#f8f6f1;min-height:110rpx;padding:26rpx 20rpx}
+.input-placeholder{color:#887e72}
+.chips-wrap{justify-content:space-between;gap:8rpx}
+.chip{padding:14rpx 17rpx;font-size:25rpx}
+.fold{padding:18rpx 0 4rpx;color:#426e56}
+.step-first{background:#e5f2e9}
+.gentle{margin:10rpx 0 32rpx}
+.upcoming-wrap{margin:26rpx 0}
+.upcoming-card{background:transparent;box-shadow:none;border:0;border-top:1rpx solid #eae5dd;border-radius:0;padding:20rpx 6rpx}
+.up-btn{display:flex;align-items:center;justify-content:center;min-height:84rpx;box-sizing:border-box;margin-left:16rpx;padding:0 26rpx;background:#31664f;color:white;font-size:26rpx;font-weight:600;box-shadow:0 5rpx 12rpx rgba(32,85,59,.16)}
+.practice-play{width:0;height:0;border-top:11rpx solid transparent;border-bottom:11rpx solid transparent;border-left:17rpx solid white;margin-right:12rpx}
+.up-btn.practice-down{background:#234c3b;transform:scale(.97)}
+.up-left{min-width:0;flex:1}
+.up-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resume-card{margin:18rpx 0}
+@media(max-height:660px){.buddy{height:144rpx}.welcome{padding:0 0 28rpx}}
+

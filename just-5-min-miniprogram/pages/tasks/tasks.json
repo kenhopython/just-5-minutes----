@@ -1,4 +1,7 @@
 {
-  "navigationBarTitleText": "清单",
-  "navigationBarBackgroundColor": "#FAF8F5"
+  "navigationBarTitleText": "计划",
+  "navigationBarBackgroundColor": "#FAF8F5",
+  "usingComponents": {
+    "week-plan": "/pages/schedule/schedule"
+  }
 }

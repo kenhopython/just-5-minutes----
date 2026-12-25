@@ -21,6 +21,7 @@ Page({
     firebaseEnabled: false
   },
 
+  toggleMore(){this.setData({more:!this.data.more});},
   onShow() {
     this.loadProfile();
   },
@@ -96,6 +97,7 @@ Page({
       confirmColor: '#4E7A65',
       success: (res) => {
         if (res.confirm) {
+          storage.getTasks().forEach(task=>wx.removeStorageSync('just5_resume_'+task.id));
           storage.clearAllData();
           this.loadProfile();
           wx.showToast({ title: '已清空', icon: 'none' });

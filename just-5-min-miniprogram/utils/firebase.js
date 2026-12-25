@@ -14,11 +14,10 @@
  *   /users/{uid}/profile.json     四类卡点画像与留言
  */
 
+// 本机模式。仅在完成身份验证和数据库权限配置后启用。
 const FIREBASE_CONFIG = {
-  // 填入你的 Firebase Realtime Database 地址后将 enabled 设为 true 即可自动云同步
   enabled: false,
-  databaseURL: 'https://your-project-id-default-rtdb.firebaseio.com',
-  // 如数据库开启了规则鉴权，可填入 auth token 或通过自定义登录获取的 idToken
+  databaseURL: '',
   authToken: ''
 };
 
