@@ -1,0 +1,120 @@
+<view class="timer-page">
+  <!-- 极简任务头 -->
+  <view class="timer-header">
+    <view class="current-task-title">
+      {{currentTask ? currentTask.title : '自由 5 分钟'}}
+    </view>
+    <view class="current-step" wx:if="{{firstStepText}}">{{firstStepText}}</view>
+  </view>
+
+  <!-- 圆环正向计时 -->
+  <view class="ring-wrapper">
+    <view
+      class="progress-ring {{reachedFiveMin ? 'ring-glow' : ''}}"
+      style="background: conic-gradient({{reachedFiveMin ? '#C47A2C' : '#5A8A73'}} {{progressDeg}}deg, #EAE3D9 {{progressDeg}}deg);"
+    >
+      <view class="ring-inner">
+        <view class="ring-time">{{formattedTime}}</view>
+        <view class="ring-sub">
+          {{reachedFiveMin ? '已超 5 分钟' : '5 分钟'}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 一句轻鼓励 -->
+  <view class="whisper-box">
+    <text class="whisper-text">{{whisperText}}</text>
+  </view>
+
+  <!-- 极简底部控制 -->
+  <view class="controls-area">
+    <block wx:if="{{!isRunning && elapsedSeconds === 0}}">
+      <button
+        class="btn-primary main-ctrl-btn"
+        hover-class="btn-primary-hover"
+        bindtap="onStartTimer"
+      >开始 5 分钟</button>
+    </block>
+
+    <block wx:elif="{{isRunning}}">
+      <button
+        class="btn-primary main-ctrl-btn still-here-btn"
+        hover-class="btn-primary-hover"
+        bindtap="onStillHere"
+      >我还在做</button>
+      <view class="sub-controls">
+        <view class="sub-link" bindtap="onPauseTimer">歇一下</view>
+        <view class="sub-divider">·</view>
+        <view class="sub-link sub-link-finish" bindtap="onOpenWrapUp">收工</view>
+      </view>
+    </block>
+
+    <block wx:else>
+      <button
+        class="btn-primary main-ctrl-btn"
+        hover-class="btn-primary-hover"
+        bindtap="onResumeTimer"
+      >继续</button>
+      <view class="sub-controls">
+        <view class="sub-link sub-link-finish" bindtap="onOpenWrapUp">收工</view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 卡点归档弹窗 -->
+  <view class="wrap-mask" wx:if="{{showWrapUpModal}}">
+    <view class="wrap-sheet">
+      <view class="wrap-title">刚才什么让你卡住？</view>
+      <view class="wrap-sub">陪跑 {{elapsedMinutesDisplay}} 分钟</view>
+
+      <view class="blocker-grid">
+        <view
+          class="blocker-item {{selectedBlocker === item.key ? 'blocker-selected' : ''}}"
+          wx:for="{{blockerList}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="onSelectBlocker"
+        >{{item.label}}</view>
+      </view>
+
+      <view
+        class="smooth-option {{selectedBlocker === 'smooth' ? 'smooth-selected' : ''}}"
+        data-key="smooth"
+        bindtap="onSelectBlocker"
+      >挺顺的</view>
+
+      <view class="empathy-box" wx:if="{{empathyReply}}">
+        <text>{{empathyReply}}</text>
+      </view>
+
+      <view class="state-toggle-row" wx:if="{{currentTask}}">
+        <view
+          class="state-choice {{!markAsDone ? 'state-choice-active' : ''}}"
+          data-done="0"
+          bindtap="onToggleMarkDone"
+        >已开始</view>
+        <view
+          class="state-choice {{markAsDone ? 'state-choice-done' : ''}}"
+          data-done="1"
+          bindtap="onToggleMarkDone"
+        >已完成</view>
+      </view>
+
+      <view class="future-note-wrap">
+        <input
+          class="future-note-input"
+          placeholder="给未来的自己留一句（可选）"
+          value="{{futureNote}}"
+          bindinput="onInputFutureNote"
+          maxlength="40"
+        />
+      </view>
+
+      <view class="wrap-btns">
+        <button class="btn-secondary wrap-btn-side" bindtap="onCancelWrapUp">继续</button>
+        <button class="btn-primary wrap-btn-main" bindtap="onConfirmWrapUp">收工</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,176 @@
+<view class="tasks-page">
+  <!-- 顶部极简统计：只显示今日开始次数 -->
+  <view class="stats-banner flex-between">
+    <view class="banner-main">今日开始 <text class="banner-num">{{stats.todayStartCount}}</text> 次</view>
+    <view class="add-btn" bindtap="openCreateModal">+ 新建</view>
+  </view>
+
+  <!-- 三态筛选 -->
+  <view class="filter-bar">
+    <view
+      class="filter-tab {{activeFilter === 'all' ? 'active' : ''}}"
+      data-filter="all"
+      bindtap="onChangeFilter"
+    >全部</view>
+    <view
+      class="filter-tab {{activeFilter === 'started' ? 'active active-warm' : ''}}"
+      data-filter="started"
+      bindtap="onChangeFilter"
+    >已开始 {{counts.started}}</view>
+    <view
+      class="filter-tab {{activeFilter === 'todo' ? 'active' : ''}}"
+      data-filter="todo"
+      bindtap="onChangeFilter"
+    >待开始 {{counts.todo}}</view>
+    <view
+      class="filter-tab {{activeFilter === 'done' ? 'active' : ''}}"
+      data-filter="done"
+      bindtap="onChangeFilter"
+    >已完成 {{counts.done}}</view>
+  </view>
+
+  <!-- 任务列表 -->
+  <view wx:if="{{filteredTasks.length > 0}}">
+    <view
+      class="card task-card {{item.status === 'started' ? 'task-card-started' : ''}}"
+      wx:for="{{filteredTasks}}"
+      wx:key="id"
+    >
+      <view class="task-top flex-between">
+        <view class="task-badges">
+          <view class="status-badge status-{{item.status}}">
+            {{item.status === 'todo' ? '待开始' : (item.status === 'started' ? '已开始' : '已完成')}}
+          </view>
+          <text class="category-tag" wx:if="{{item.category}}">{{item.category}}</text>
+        </view>
+        <text class="delete-link" data-id="{{item.id}}" bindtap="onDeleteTask">×</text>
+      </view>
+
+      <view class="task-title {{item.status === 'done' ? 'task-title-done' : ''}}">
+        {{item.title}}
+      </view>
+
+      <!-- if-then 启动句 -->
+      <view class="ifthen-pill" wx:if="{{item.ifThen && (item.ifThen.condition || item.ifThen.action)}}">
+        <text class="ifthen-sentence">若{{item.ifThen.condition || '坐下'}}，先{{item.ifThen.action || '做第一步'}}</text>
+      </view>
+
+      <!-- 小步列表 -->
+      <view class="steps-preview" wx:if="{{item.steps && item.steps.length > 0}}">
+        <view
+          class="mini-step"
+          wx:for="{{item.steps}}"
+          wx:for-item="step"
+          wx:for-index="sIdx"
+          wx:key="sIdx"
+          data-id="{{item.id}}"
+          data-index="{{sIdx}}"
+          bindtap="onToggleStep"
+        >
+          <view class="mini-check {{step.done ? 'checked' : ''}}">{{step.done ? '✓' : ''}}</view>
+          <text class="mini-step-text {{step.done ? 'done' : ''}}">{{step.text}}</text>
+        </view>
+      </view>
+
+      <!-- 底部操作 -->
+      <view class="task-footer flex-between">
+        <text class="focus-meta">{{item.focusMinutes > 0 ? item.focusMinutes + ' 分钟' : ''}}</text>
+        <view class="task-actions">
+          <view
+            class="action-pill action-done"
+            wx:if="{{item.status === 'started'}}"
+            data-id="{{item.id}}"
+            bindtap="onMarkDone"
+          >完成</view>
+          <view
+            class="action-pill action-start"
+            wx:if="{{item.status !== 'done'}}"
+            data-id="{{item.id}}"
+            bindtap="onGoTimer"
+          >{{item.status === 'started' ? '继续5分钟' : '开始5分钟'}}</view>
+          <view
+            class="action-pill action-again"
+            wx:if="{{item.status === 'done'}}"
+            data-id="{{item.id}}"
+            bindtap="onGoTimer"
+          >再做5分钟</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 极简空状态 -->
+  <view class="empty-box" wx:else>
+    <view class="empty-title">暂无任务</view>
+    <button class="btn-secondary empty-btn" bindtap="openCreateModal">+ 记一件事</button>
+  </view>
+
+  <!-- 新建任务弹窗 -->
+  <view class="modal-mask" wx:if="{{showCreateModal}}" bindtap="closeCreateModal">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-header flex-between">
+        <text class="modal-title">新建任务</text>
+        <text class="modal-close" bindtap="closeCreateModal">关闭</text>
+      </view>
+
+      <input
+        class="modal-input"
+        placeholder="做什么…"
+        value="{{newTitle}}"
+        bindinput="onNewTitleInput"
+      />
+
+      <view class="field-label">if-then 启动句</view>
+      <view class="ifthen-editor">
+        <view class="ifthen-edit-row">
+          <text class="ifthen-kw">如果</text>
+          <input
+            class="ifthen-edit-input"
+            placeholder="什么情境"
+            value="{{newCondition}}"
+            bindinput="onNewConditionInput"
+          />
+        </view>
+        <view class="preset-row">
+          <text
+            class="preset-chip"
+            wx:for="{{conditionPresets}}"
+            wx:key="*this"
+            data-val="{{item}}"
+            bindtap="onPickCondition"
+          >{{item}}</text>
+        </view>
+
+        <view class="ifthen-edit-row" style="margin-top: 16rpx;">
+          <text class="ifthen-kw">就先</text>
+          <input
+            class="ifthen-edit-input"
+            placeholder="极小动作"
+            value="{{newAction}}"
+            bindinput="onNewActionInput"
+          />
+        </view>
+        <view class="preset-row">
+          <text
+            class="preset-chip"
+            wx:for="{{actionPresets}}"
+            wx:key="*this"
+            data-val="{{item}}"
+            bindtap="onPickAction"
+          >{{item}}</text>
+        </view>
+      </view>
+
+      <view class="modal-steps" wx:if="{{newSteps.length > 0}}">
+        <view class="modal-step-item" wx:for="{{newSteps}}" wx:key="index">
+          {{index + 1}}. {{item}}
+        </view>
+      </view>
+
+      <view class="modal-btns">
+        <button class="btn-secondary modal-btn-half" bindtap="onConfirmCreateOnly">存清单</button>
+        <button class="btn-primary modal-btn-half" bindtap="onConfirmCreateAndStart">立刻5分钟</button>
+      </view>
+    </view>
+  </view>
+</view>

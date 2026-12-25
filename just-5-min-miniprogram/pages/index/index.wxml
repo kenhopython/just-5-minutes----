@@ -1,0 +1,136 @@
+<view class="home-page">
+  <!-- 顶部极简状态栏 -->
+  <view class="top-bar flex-between">
+    <view class="brand-pill">
+      <text class="brand-dot"></text>
+      <text class="brand-text">就5分钟</text>
+    </view>
+    <view class="today-pill" wx:if="{{todayStartCount > 0}}">
+      今日开始 {{todayStartCount}} 次
+    </view>
+  </view>
+
+  <!-- 智能提醒：识别到即将有测验或作业时，温和提醒「先5分钟练习」 -->
+  <view class="upcoming-wrap" wx:if="{{upcomingReminders.length > 0}}">
+    <view
+      class="upcoming-card flex-between"
+      wx:for="{{upcomingReminders}}"
+      wx:key="id"
+    >
+      <view class="up-left">
+        <view class="up-badge {{item.kindLabel === '测验' ? 'up-badge-exam' : 'up-badge-hw'}}">
+          {{item.dayText}} · {{item.kindLabel}}
+        </view>
+        <view class="up-title">{{item.title}}</view>
+      </view>
+      <view
+        class="up-btn"
+        data-id="{{item.id}}"
+        bindtap="onPracticeUpcoming"
+      >先5分钟练习</view>
+    </view>
+  </view>
+
+  <!-- 核心单一提问 -->
+  <view class="hero-section">
+    <view class="hero-title">现在哪件事，</view>
+    <view class="hero-title">一想到就烦？</view>
+  </view>
+
+  <!-- 输入卡片 -->
+  <view class="card input-card">
+    <textarea
+      class="task-input"
+      placeholder="写下这件事…"
+      placeholder-class="input-placeholder"
+      value="{{taskTitle}}"
+      bindinput="onInputTitle"
+      maxlength="60"
+      auto-height
+    />
+
+    <!-- 快捷词条 -->
+    <view class="chips-wrap" wx:if="{{!taskTitle}}">
+      <view
+        class="chip"
+        wx:for="{{quickExamples}}"
+        wx:key="*this"
+        data-text="{{item}}"
+        bindtap="onTapExample"
+      >{{item}}</view>
+    </view>
+
+    <!-- 自动拆步 -->
+    <view class="breakdown-box" wx:if="{{previewSteps.length > 0}}">
+      <view class="breakdown-header flex-between">
+        <text class="tag-mini">{{previewCategory}}</text>
+        <text class="ifthen-link" bindtap="toggleIfThen">{{showIfThen ? '收起 if-then' : '+ if-then'}}</text>
+      </view>
+
+      <view class="step-list">
+        <view
+          class="step-item {{index === 0 ? 'step-first' : ''}}"
+          wx:for="{{previewSteps}}"
+          wx:key="index"
+        >
+          <view class="step-num">{{index + 1}}</view>
+          <text class="step-text">{{item}}</text>
+        </view>
+      </view>
+
+      <view class="ifthen-box" wx:if="{{showIfThen}}">
+        <view class="ifthen-row">
+          <text class="ifthen-prefix">如果</text>
+          <input
+            class="ifthen-input"
+            placeholder="什么情境"
+            value="{{ifCondition}}"
+            bindinput="onInputCondition"
+          />
+        </view>
+        <view class="ifthen-row">
+          <text class="ifthen-prefix">就先</text>
+          <input
+            class="ifthen-input"
+            placeholder="极小动作"
+            value="{{thenAction}}"
+            bindinput="onInputAction"
+          />
+        </view>
+      </view>
+    </view>
+
+    <!-- 核心动作 -->
+    <view class="action-area">
+      <button
+        class="btn-primary start-btn"
+        hover-class="btn-primary-hover"
+        bindtap="onStartFiveMinutes"
+      >{{previewSteps.length > 0 ? '只做第一步 · 5分钟' : '就做 5 分钟'}}</button>
+
+      <view
+        class="save-later"
+        wx:if="{{taskTitle}}"
+        bindtap="onSaveToList"
+      >先存清单</view>
+    </view>
+  </view>
+
+  <!-- 进行中任务轻入口 -->
+  <view
+    class="resume-card flex-between"
+    wx:if="{{latestStartedTask}}"
+    bindtap="onResumeStartedTask"
+  >
+    <view class="resume-left">
+      <view class="status-badge status-started">已开始</view>
+      <view class="resume-title">{{latestStartedTask.title}}</view>
+    </view>
+    <view class="resume-go">继续 →</view>
+  </view>
+
+  <!-- 过去的自己留的一句话 -->
+  <view class="note-card" wx:if="{{latestFutureNote}}">
+    <text class="note-content">“{{latestFutureNote.content}}”</text>
+  </view>
+</view>

@@ -1,0 +1,150 @@
+/**
+ * 「就5分钟」全局视觉规范
+ * 设计语气：轻、暖、不羞辱、无压迫感
+ */
+page {
+  background-color: #FAF8F5;
+  color: #2F2A26;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.6;
+  box-sizing: border-box;
+  min-height: 100vh;
+}
+
+view, text, input, textarea, button, scroll-view {
+  box-sizing: border-box;
+}
+
+/* 通用容器 */
+.page-container {
+  padding: 32rpx 36rpx 64rpx;
+}
+
+/* 暖白卡片 */
+.card {
+  background-color: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(47, 42, 38, 0.04);
+  margin-bottom: 24rpx;
+}
+
+.card-soft {
+  background-color: #F4EFE8;
+  border-radius: 24rpx;
+  padding: 24rpx 28rpx;
+}
+
+/* 主按钮 - 鼠尾草绿，温和沉稳 */
+.btn-primary {
+  background: linear-gradient(135deg, #5A8A73 0%, #48745F 100%);
+  color: #FFFFFF;
+  border-radius: 999rpx;
+  height: 92rpx;
+  line-height: 92rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+  text-align: center;
+  border: none;
+  padding: 0 40rpx;
+  box-shadow: 0 10rpx 24rpx rgba(78, 122, 101, 0.22);
+}
+
+.btn-primary::after {
+  border: none;
+}
+
+.btn-primary-hover {
+  opacity: 0.9;
+  transform: scale(0.99);
+}
+
+/* 次按钮 */
+.btn-secondary {
+  background-color: #F2ECE4;
+  color: #5C534A;
+  border-radius: 999rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  text-align: center;
+  border: none;
+  padding: 0 36rpx;
+}
+
+.btn-secondary::after {
+  border: none;
+}
+
+/* 幽灵按钮 */
+.btn-ghost {
+  background-color: transparent;
+  color: #7A7269;
+  border: 2rpx solid #E5DDD3;
+  border-radius: 999rpx;
+  height: 80rpx;
+  line-height: 76rpx;
+  font-size: 26rpx;
+  text-align: center;
+  padding: 0 32rpx;
+}
+
+.btn-ghost::after {
+  border: none;
+}
+
+/* 三态徽章 */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+.status-todo {
+  background-color: #F3EFEA;
+  color: #8A8076;
+}
+
+.status-started {
+  background-color: #FFF3E0;
+  color: #C47A2C;
+}
+
+.status-done {
+  background-color: #E8F3ED;
+  color: #48745F;
+}
+
+/* 辅助文字 */
+.text-muted {
+  color: #8B8278;
+}
+
+.text-subtle {
+  color: #ABA298;
+}
+
+.text-accent {
+  color: #4E7A65;
+}
+
+.text-warm {
+  color: #C47A2C;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

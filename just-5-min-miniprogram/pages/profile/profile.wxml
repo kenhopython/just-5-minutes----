@@ -1,0 +1,108 @@
+<view class="profile-page">
+  <!-- 正向足迹统计 -->
+  <view class="card stats-grid">
+    <view class="stat-cell">
+      <view class="stat-num">{{stats.todayStartCount}}</view>
+      <view class="stat-label">今日开始</view>
+    </view>
+    <view class="stat-cell">
+      <view class="stat-num">{{stats.totalStartCount}}</view>
+      <view class="stat-label">累计启动</view>
+    </view>
+    <view class="stat-cell">
+      <view class="stat-num">{{stats.focusMinutes}}</view>
+      <view class="stat-label">专注分钟</view>
+    </view>
+    <view class="stat-cell">
+      <view class="stat-num">{{stats.completedCount}}</view>
+      <view class="stat-label">已完成</view>
+    </view>
+  </view>
+
+  <!-- 一句建议 -->
+  <view class="advice-card">
+    <view class="advice-text">{{adviceText}}</view>
+  </view>
+
+  <!-- 四类卡点分布 -->
+  <view class="card">
+    <view class="section-header flex-between">
+      <text class="section-title">卡点分布</text>
+      <text class="section-meta">{{totalBlockers}} 次</text>
+    </view>
+
+    <view class="bar-list">
+      <view class="bar-item" wx:for="{{blockerStats}}" wx:key="key">
+        <view class="bar-top flex-between">
+          <view class="bar-name-wrap">
+            <view class="bar-dot" style="background-color: {{item.color}};"></view>
+            <text class="bar-name">{{item.label}}</text>
+          </view>
+          <text class="bar-count">{{item.count}} · {{item.percent}}%</text>
+        </view>
+        <view class="bar-track">
+          <view
+            class="bar-fill"
+            style="width: {{item.percent}}%; background-color: {{item.color}};"
+          ></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 日程标签与紧急度分析 -->
+  <view class="card">
+    <view class="section-header flex-between">
+      <text class="section-title">日程标签分析</text>
+      <view class="urgency-summary">
+        <text class="u-chip u-high">急 {{scheduleAnalytics.urgencyCounts.high}}</text>
+        <text class="u-chip u-mid">中 {{scheduleAnalytics.urgencyCounts.medium}}</text>
+        <text class="u-chip u-low">缓 {{scheduleAnalytics.urgencyCounts.low}}</text>
+      </view>
+    </view>
+
+    <view class="bar-list">
+      <view class="bar-item" wx:for="{{scheduleAnalytics.tagStats}}" wx:key="key">
+        <view class="bar-top flex-between">
+          <view class="bar-name-wrap">
+            <view class="bar-dot" style="background-color: {{item.color}};"></view>
+            <text class="bar-name">{{item.label}}</text>
+          </view>
+          <text class="bar-count">{{item.count}} 项</text>
+        </view>
+        <view class="bar-track">
+          <view
+            class="bar-fill"
+            style="width: {{item.percent}}%; background-color: {{item.color}};"
+          ></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 留给未来的话 -->
+  <view class="card" wx:if="{{futureNotes.length > 0}}">
+    <view class="section-header flex-between">
+      <text class="section-title">未来便签</text>
+    </view>
+    <view class="notes-list">
+      <view class="future-item" wx:for="{{futureNotes}}" wx:key="id">
+        <text class="future-content">“{{item.content}}”</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部精简同步与演示工具 -->
+  <view class="demo-tools">
+    <view class="sync-row">
+      <view class="sync-dot {{firebaseEnabled ? 'sync-on' : ''}}"></view>
+      <text class="sync-label">{{firebaseEnabled ? 'Firebase 云同步' : '本地模式（可接入 Firebase）'}}</text>
+      <text class="demo-link" wx:if="{{firebaseEnabled}}" bindtap="onManualSync">同步</text>
+    </view>
+    <view class="demo-actions">
+      <text class="demo-link" bindtap="onLoadDemoData">演示数据</text>
+      <text class="demo-sep">·</text>
+      <text class="demo-link" bindtap="onClearData">清空</text>
+    </view>
+  </view>
+</view>
