@@ -1,0 +1,113 @@
+<view class="study-page">
+  <view class="topbar">
+    <picker range="{{areas}}" value="{{area}}" bindchange="onArea">
+      <view class="district">{{areas[area]}}<view class="chevron"></view></view>
+    </picker>
+    <scroll-view class="filters" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="chips">
+        <view wx:for="{{categories}}" wx:key="key" class="chip {{category === item.key ? 'active' : ''}}"
+          data-key="{{item.key}}" bindtap="onCategory" aria-role="button">
+          <view wx:if="{{item.color}}" class="dot" style="background: {{item.color}}"></view>{{item.label}}
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="map-box">
+    <map wx:if="{{!mapError}}" id="macau" class="map" latitude="{{latitude}}" longitude="{{longitude}}"
+      scale="{{scale}}" min-scale="{{10}}" max-scale="{{19}}" markers="{{markers}}"
+      enable-scroll="{{true}}" enable-zoom="{{true}}" enable-rotate="{{false}}" show-scale="{{true}}"
+      bindregionchange="onRegionChange" bindmarkertap="onMarker" bindcallouttap="onMarker"
+      bindtap="onTapMap" bindpoitap="onTapMap" binderror="onMapError">
+      <cover-view class="zoom-tools">
+        <cover-view class="zoom-key" data-step="1" catchtap="zoom" aria-label="放大地图">＋</cover-view>
+        <cover-view class="zoom-key zoom-minus" data-step="-1" catchtap="zoom" aria-label="缩小地图">−</cover-view>
+      </cover-view>
+    </map>
+    <view wx:else class="map-failed">
+      <text>地图暂时无法载入</text>
+      <text class="minor">仍可在下方查看地点及安排自修</text>
+      <view class="link" bindtap="retryMap">重新载入</view>
+    </view>
+  </view>
+  <view class="map-line">
+    <view wx:if="{{hasOrigin}}" class="origin">
+      <view class="origin-mark"></view>距所选起点 · 直线距离
+      <text class="link" bindtap="clearOrigin">清除</text>
+    </view>
+    <view wx:elif="{{!mapError}}" class="origin"><view class="origin-mark"></view>点地图选起点，按距离找自修地点</view>
+    <text wx:else>可按地区及类型筛选</text>
+    <view class="link" bindtap="resetMap">全澳总览</view>
+  </view>
+
+  <view wx:if="{{chosen}}" class="feature">
+    <view class="place-line">
+      <view class="kind-icon {{chosen.type}}">
+        <image src="/assets/study/{{chosen.type}}.png" class="pin-image"/>
+      </view>
+      <view class="place-main" data-id="{{chosen.id}}" bindtap="onPickRow" aria-role="button" aria-label="在地图查看{{chosen.name}}">
+        <view class="place-name">{{chosen.name}}</view>
+        <view class="address">{{chosen.address}}</view>
+      </view>
+      <view class="directions" bindtap="openMap" hover-class="pressed" aria-role="button">
+        <view class="pointer"></view>导航
+      </view>
+    </view>
+    <view class="place-meta">
+      <text wx:if="{{chosen.distanceText}}" class="meters">{{chosen.distanceText}}</text>
+      <text>{{chosen.todayHours === '今日休馆' || chosen.todayHours === '时段待确认' ? chosen.todayHours : '今天 ' + chosen.todayHours}}</text>
+    </view>
+    <view class="hint">{{chosen.hint}}</view>
+    <view wx:if="{{plan}}" class="recommendation">
+      <view class="kicker">{{plan.saved ? '我的自修安排' : plan.unverified ? '自修草案 · 待确认' : '下一场自修建议'}}</view>
+      <view class="plan-line">
+        <view class="slot">{{plan.day}} {{plan.range}}</view>
+        <view wx:if="{{plan.saved}}" class="saved">已加入日程</view>
+        <picker wx:else range="{{durationLabels}}" value="{{durationIndex}}" bindchange="onDuration">
+          <view class="duration">{{durationLabels[durationIndex]}}<view class="chevron"></view></view>
+        </picker>
+      </view>
+      <view class="topic-line" bindtap="editTopic">
+        <text class="topic-title">{{plan.topic}}</text>
+        <text wx:if="{{!plan.saved}}" class="reason">{{plan.reason}}</text>
+        <text wx:if="{{!plan.saved}}" class="edit" aria-role="button">修改</text>
+      </view>
+      <view class="actions">
+        <view wx:if="{{plan.saved}}" class="action primary" bindtap="viewPlan" hover-class="pressed" aria-role="button">查看日程</view>
+        <view wx:else class="action primary" bindtap="savePlan" hover-class="pressed" aria-role="button">＋ 加入日程</view>
+        <view class="action secondary" bindtap="startFive" hover-class="pressed" aria-role="button">
+          <view class="play"></view>先做 5 分钟
+        </view>
+      </view>
+    </view>
+    <view wx:else class="notice">未来一周没有合适的时段，请试试其他地点。</view>
+  </view>
+  <view wx:else class="empty">
+    <text>这个地区还没有收录此类地点</text>
+    <view class="link" bindtap="resetMap">查看全澳地点</view>
+  </view>
+
+  <block wx:if="{{rows.length}}">
+    <view class="list-head">
+      <text>自修地点 · {{rows.length}}</text>
+      <text class="minor">{{hasOrigin ? '按直线距离' : '点选地点查看自修建议'}}</text>
+    </view>
+    <view class="place-list">
+      <view wx:for="{{rows}}" wx:key="id" class="place-row {{item.id === chosen.id ? 'chosen' : ''}}"
+        data-id="{{item.id}}" bindtap="onPickRow" hover-class="row-pressed">
+        <image class="pin-image" src="/assets/study/{{item.type}}.png"/>
+        <view class="place-main">
+          <view class="row-title">{{item.name}}</view>
+          <view class="minor">{{areas[item.area]}} · {{item.todayHours}}</view>
+        </view>
+        <text class="distance">{{item.distanceText}}</text>
+        <view class="chevron next"></view>
+      </view>
+    </view>
+  </block>
+  <view class="foot">
+    <view>澳门时间 · 按常规时段推算，临时调整以现场公告为准。</view>
+    <view>地点为近似位置，安静程度和座位以实际情况为准。</view>
+    <view class="source" bindtap="showSource">资料来源 · 地点含 © OpenStreetMap contributors</view>
+  </view>
+</view>

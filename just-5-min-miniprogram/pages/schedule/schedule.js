@@ -1,5 +1,5 @@
 const storage = require('../../utils/storage');
-const breakdown = require('../../utils/breakdown');
+const startStudy = require('../../utils/studyStart');
 
 const app = getApp();
 
@@ -24,17 +24,23 @@ Component({
   },
 
   lifetimes:{attached(){this.initCalendar();this.renderCalendar();}},
-  pageLifetimes:{show(){if(this.data.selectedDate)this.renderCalendar();}},
+  pageLifetimes: {
+    show() {
+      if (app.globalData.studyDate) this.initCalendar();
+      if (this.data.selectedDate) this.renderCalendar();
+    }
+  },
   methods:{
   initCalendar() {
-    const now = new Date();
-    const today = storage.formatDateYMD(now);
+    const requested = app.globalData.studyDate;
+    const date = requested || storage.getTodayStr();
+    delete app.globalData.studyDate;
+    const [year, month] = date.split('-').map(Number);
     this.setData({
-      year: now.getFullYear(),
-      month: now.getMonth() + 1,
-      selectedDate: today,
-      formDate: today
+      year, month, monthMode: true, activeTag: 'all',
+      selectedDate: date, formDate: date
     });
+    if (requested) this.scrollToDay();
   },
 
   onShow() {
@@ -153,17 +159,21 @@ Component({
       },
       () => {
           this.renderCalendar();
-          wx.nextTick(() => {
-            this.createSelectorQuery().select('.day-panel').boundingClientRect()
-              .selectViewport().scrollOffset().exec(([rect, scroll]) => {
-                if (!rect || !scroll) return;
-                const height = wx.getWindowInfo().windowHeight;
-                const delta = Math.min(rect.top - 12, rect.bottom + 16 - height);
-                if (delta > 0) wx.pageScrollTo({scrollTop:scroll.scrollTop + delta, duration:220});
-              });
-          });
+          this.scrollToDay();
         }
     );
+  },
+
+  scrollToDay() {
+    wx.nextTick(() => {
+      this.createSelectorQuery().select('.day-panel').boundingClientRect()
+        .selectViewport().scrollOffset().exec(([rect, scroll]) => {
+          if (!rect || !scroll) return;
+          const height = wx.getWindowInfo().windowHeight;
+          const delta = Math.min(rect.top - 12, rect.bottom + 16 - height);
+          if (delta > 0) wx.pageScrollTo({scrollTop:scroll.scrollTop + delta, duration:220});
+        });
+    });
   },
 
   openAddModal() {
@@ -252,16 +262,7 @@ Component({
     const item = this.data.selectedEvents.find((ev) => ev.id === id);
     if (!item) return;
 
-    const res = breakdown.breakDownByTemplate(item.title);
-    const task = storage.getTasks().find(t=>t.title===item.title && t.status!=="done") || storage.createTask({
-      title: item.title,
-      category: item.tagLabel || res.category,
-      steps: res.steps,
-      ifThen: res.suggestedIfThen
-    });
-
-    app.setActiveTaskId(task.id);
-    wx.navigateTo({ url: '/pages/timer/timer' });
+    startStudy(item.study ? item.study.topic : item.title, item.tagLabel);
   }
   }
 });

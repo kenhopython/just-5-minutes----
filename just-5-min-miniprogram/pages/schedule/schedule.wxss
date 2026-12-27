@@ -264,6 +264,12 @@
   white-space: nowrap;
 }
 
+.ev-title.study-title {
+  white-space: normal;
+  word-break: break-all;
+  font-size: 24rpx;
+}
+
 .ev-title-done {
   color: #ABA298;
   text-decoration: line-through;

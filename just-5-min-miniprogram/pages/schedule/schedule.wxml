@@ -75,7 +75,7 @@
         <view class="ev-left" data-id="{{item.id}}" bindtap="onToggleDone">
           <view class="ev-check {{item.done ? 'ev-checked' : ''}}">{{item.done ? '✓' : ''}}</view>
           <view class="ev-tag" style="background-color: {{item.bg}}; color: {{item.color}};">{{item.tagLabel}}</view>
-          <text class="ev-title {{item.done ? 'ev-title-done' : ''}}">{{item.title}}</text>
+          <text class="ev-title {{item.study ? 'study-title' : ''}} {{item.done ? 'ev-title-done' : ''}}">{{item.title}}</text>
           <view
             class="ev-urgency"
             style="background-color: {{item.urgencyBg}}; color: {{item.urgencyColor}};"

@@ -217,7 +217,7 @@ function getTagMeta(tagKey, customLabel) {
   };
 }
 
-function createScheduleItem({ title, date, tagKey, customTag, urgency }) {
+function createScheduleItem({ title, date, tagKey, customTag, urgency, study }) {
   const list = getSchedules();
   const tagMeta = getTagMeta(tagKey, customTag);
   const item = {
@@ -230,6 +230,7 @@ function createScheduleItem({ title, date, tagKey, customTag, urgency }) {
     done: false,
     createdAt: Date.now()
   };
+  if (study) item.study = study;
   list.push(item);
   saveSchedules(list);
   return item;
@@ -260,6 +261,7 @@ function getUpcomingExamOrHomework(withinDays = 3) {
   const matches = [];
   list.forEach((item) => {
     if (!item || item.done) return;
+    if (item.study) return; // 自修安排不重复作为考试或作业提醒
     const diff = diffDaysFromToday(item.date);
     if (diff < 0 || diff > withinDays) return;
 

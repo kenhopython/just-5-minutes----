@@ -2,6 +2,7 @@
   "pages": [
     "pages/index/index",
     "pages/tasks/tasks",
+    "pages/study/study",
     "pages/timer/timer",
     "pages/profile/profile"
   ],
@@ -29,6 +30,12 @@
         "text": "计划",
         "iconPath": "assets/icons/calendar.png",
         "selectedIconPath": "assets/icons/calendar-active.png"
+      },
+      {
+        "pagePath": "pages/study/study",
+        "text": "自修室",
+        "iconPath": "assets/icons/study.png",
+        "selectedIconPath": "assets/icons/study-active.png"
       },
       {
         "pagePath": "pages/profile/profile",
