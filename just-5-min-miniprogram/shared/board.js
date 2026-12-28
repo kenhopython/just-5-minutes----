@@ -1,7 +1,6 @@
 const store = require('../utils/storage');
 const ui = require('../utils/ui');
 const week = ['日','一','二','三','四','五','六'];
-const modes = ['日历','清单'];
 const statuses = [
   { id: '', name: '全部' }, { id: 'todo', name: '待开始' },
   { id: 'started', name: '已开始' }, { id: 'done', name: '已完成' }
@@ -16,7 +15,7 @@ function calendar(date, rows, secondary, today, cellHeight) {
   const grid = [];
   const current = rows.filter(r => r.date === date);
   const related = secondary.filter(r => r.date === date ||
-    current.some(primary => primary.linkedTaskId === r.id || primary.linkedScheduleId === r.id));
+    current.some(primary => primary.linkedTaskId === r.id));
   for (let i = 0; i < 42; i++) {
     const day = store.addDaysYMD(first,i-first.getDay());
     const items = rows.filter(r => r.date === day);
@@ -40,19 +39,6 @@ function taskGroups(rows,tags) {
   })).filter(g => g.rows.length);
 }
 
-function scheduleGroups(rows, today) {
-  const now = new Date();
-  const tomorrow = store.addDaysYMD(now,1);
-  const sunday = store.addDaysYMD(now,(7 - now.getDay()) % 7);
-  const groups = ['今天','明天','本周','之后','更早','已完成'].map(name => ({ name, id:name, rows:[] }));
-  for (const row of rows) {
-    const index = row.finished ? 5 : row.date < today ? 4 : row.date === today ? 0
-      : row.date === tomorrow ? 1 : row.date <= sunday ? 2 : 3;
-    groups[index].rows.push(row);
-  }
-  return groups.filter(g => g.rows.length);
-}
-
 function reminders(events, today) {
   const prefs = store.getSettings();
   if (!prefs.reminders) return [];
@@ -68,8 +54,8 @@ module.exports = function createBoard(name) {
   const kind = task ? 'tasks' : 'schedules';
   return {
     data: {
-      task, kind, modes: task ? modes.slice().reverse() : modes, week, statuses,
-      isCalendar: !task, status:'', tag:'', date:'', grid:[], groups:[], current:[], related:[], cellHeight:108,
+      task, kind, week, statuses,
+      status:'', tag:'', date:'', grid:[], groups:[], current:[], related:[], cellHeight:108,
       tags:[], reminders:[], hidden:{}, flash:'', checking:'', checkValue:false
     },
     onShow() {
@@ -92,12 +78,12 @@ module.exports = function createBoard(name) {
       }
       this.refreshFromStorage();
       if (pending && pending.kind === kind && pending.id) {
-        if (this.data.isCalendar) this.revealDay();
+        if (!task) this.revealDay();
         else wx.nextTick(() => this.revealSaved());
       }
     },
     onHide() { this.setData({ flash:'' }); },
-    onResize() { if (this.data.isCalendar) this.fitCalendar(); },
+    onResize() { if (!task) this.fitCalendar(); },
     revealSaved() {
       this.createSelectorQuery().select('.row.arrive').boundingClientRect().select('.fab').boundingClientRect()
         .selectViewport().scrollOffset().exec(([row, button, view]) => {
@@ -112,7 +98,7 @@ module.exports = function createBoard(name) {
       this.createSelectorQuery().select('.calendar').boundingClientRect()
         .select('.fab').boundingClientRect().selectViewport().scrollOffset()
         .exec(([box, button, view]) => {
-          if (!box || !button || !view || !this.data.isCalendar || !box.width) return;
+          if (!box || !button || !view || task || !box.width) return;
           const available = button.top - box.top - view.scrollTop;
           const height = Math.max(96, Math.min(130, Math.floor((available * 702 / box.width - 16) / 6)));
           if (height !== this.data.cellHeight) {
@@ -124,31 +110,21 @@ module.exports = function createBoard(name) {
     refreshFromStorage() {
       const tags = store.getTags();
       const people = store.getContacts();
+      const tasks = store.getTasks().map(t => ui.decorate(t,'tasks',tags,people)).sort(byState);
+      if (task) {
+        const rows = tasks.filter(t => !this.data.status || t.status === this.data.status);
+        this.setData({ groups:taskGroups(rows,tags), count:store.getStats().todayStartCount });
+        return;
+      }
       const today = store.getTodayStr();
       const date = this.data.date || today;
       const tag = tags.some(t => t.id === this.data.tag) ? this.data.tag : '';
-      const tasks = store.getTasks().map(t => ui.decorate(t,'tasks',tags,people)).sort(byState);
       const schedules = store.getSchedules().map(s => ui.decorate(s,'schedules',tags,people)).sort(dateOrder);
-      const rows = task ? tasks.filter(t => !this.data.status || t.status === this.data.status)
-        : schedules.filter(s => !tag || s.tagIds.includes(tag));
-      const secondary = task ? schedules : tasks;
-      const data = { date, tag, tags, count:store.getStats().todayStartCount,
-        reminders:task ? [] : reminders(schedules,today), groups:[], current:[], grid:[], related:[] };
-      if (this.data.isCalendar) {
-        Object.assign(data, calendar(date,rows.slice().sort(byState),secondary,today,this.data.cellHeight));
-      } else {
-        data.groups = task ? taskGroups(rows,tags) : scheduleGroups(rows,today);
-        const until = store.addDaysYMD(new Date(),7);
-        data.related = secondary.filter(r => !r.finished &&
-          (r.date >= today && r.date <= until || r.linkedScheduleId || r.linkedTaskId || !task && r.date < today));
-      }
-      const measure = this.data.isCalendar && (!this.data.grid.length || this.data.reminders.length !== data.reminders.length);
+      const rows = schedules.filter(s => !tag || s.tagIds.includes(tag)).sort(byState);
+      const data = { date, tag, tags, reminders:reminders(schedules,today),
+        ...calendar(date,rows,tasks,today,this.data.cellHeight) };
+      const measure = !this.data.grid.length || this.data.reminders.length !== data.reminders.length;
       this.setData(data, () => { if (measure) this.fitCalendar(); });
-    },
-    changeView(e) {
-      const isCalendar = e.currentTarget.dataset.mode === '日历';
-      this.setData({ isCalendar, flash:'' });
-      this.refreshFromStorage();
     },
     filter(e) {
       this.setData({ [task ? 'status' : 'tag']:e.currentTarget.dataset.id, flash:'' });
@@ -174,11 +150,10 @@ module.exports = function createBoard(name) {
       this.refreshFromStorage();
     },
     add() {
-      ui.edit(kind, this.data.isCalendar ? { date:this.data.date } : {});
+      ui.edit(kind, !task ? { date:this.data.date } : {});
     },
     openEntry(e) {
-      const { id, kind:target } = e.currentTarget.dataset;
-      ui.edit(target,{ id });
+      ui.edit(kind,{ id:e.currentTarget.dataset.id });
     },
     check(e) {
       if (this.data.checking) return;

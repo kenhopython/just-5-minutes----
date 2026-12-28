@@ -127,11 +127,14 @@ async function run() {
   assert.ok(!edit.onShareAppMessage().path.includes(cid));
   launch.onHide();launch.onShow();assert.ok(launch.data.hidden);
   await pause(310);assert.equal(last,'/pages/schedule/schedule');
-  const tasks=page('tasks');assert.equal(tasks.data.isCalendar,false);
+  const tasks=page('tasks');
+  assert.equal(tasks.changeView,undefined);assert.equal(tasks.data.grid.length,0);
   assert.equal(tasks.data.groups.filter(g=>g.rows.some(r=>r.id===task.id)).length,2);
   if(process.argv[2])assert.ok(tasks.render().includes(title));
-  tasks.changeView(ds({mode:'日历'}));assert.equal(tasks.data.grid.length,42);
-  assert.ok(tasks.data.current.some(t=>t.id===task.id));assert.ok(tasks.data.related.length);tasks.render();
+  assert.equal(tasks.data.related.length,0);
+  tasks.openEntry(ds({id:task.id}));assert.ok(last.includes('task-edit'));
+  tasks.filter(ds({id:'done'}));assert.ok(!tasks.data.groups.some(g=>g.rows.some(r=>r.id===task.id)));
+  tasks.filter(ds({id:''}));
   tasks.check(ds({id:task.id}));await pause(245);
   assert.equal(storage.getTaskById(task.id).status,'done');
   assert.ok(!storage.getScheduleById('one').done);
@@ -139,12 +142,20 @@ async function run() {
   const schedule=page('schedule');
   assert.ok(schedule.data.related.length);assert.ok(schedule.data.reminders.length);
   schedule.dismiss(ds({id:'one'}));assert.equal(schedule.data.reminders.length,0);
-  schedule.changeView(ds({mode:'清单'}));schedule.render();
-  assert.ok(schedule.data.groups.find(g=>g.name==='今天'));
-  schedule.openEntry(ds({kind:'schedules',id:'one'}));assert.ok(last.includes('schedule-edit'));
+  assert.equal(schedule.changeView,undefined);assert.equal(schedule.data.grid.length,42);
+  assert.equal(schedule.data.groups.length,0);
+  assert.ok(schedule.data.current.some(s=>s.id==='one'));
+  assert.ok(schedule.data.related.some(t=>t.id===task.id));
+  const markup=read('shared/board.wxml');
+  assert.doesNotMatch(markup,/changeView|segment-item|data-mode=/);
+  assert.doesNotMatch(markup.slice(markup.indexOf('class="related arrive"'),markup.indexOf('class="fab"')),/bindtap|catchtap/);
+  if(process.argv[2]) {
+    assert.ok(!tasks.render().includes('calendar arrive'));
+    assert.ok(schedule.render().includes('相关事项'));
+  }
+  schedule.openEntry(ds({id:'one'}));assert.ok(last.includes('schedule-edit'));
   const details=page('schedule-edit',{id:'one'});
   assert.equal(details.data.focus,false);assert.equal(details.data.tagCount,1);
-  assert.ok(schedule.data.groups.find(g=>g.name==='今天').rows.length);
   details.field(field('title','数学测验'));details.person(ds({id:cid}));details.save(ds({mode:'save'}));
   const shared=page('schedule-edit',{shared:'1',id:'one',title:'分享的草稿',date:'2026-02-31',time:'88:00',placeId:'1'});
   assert.equal(shared.itemId,'');
@@ -345,6 +356,6 @@ async function run() {
   assert.equal(storage.getTags().length,0);
   me.reset(ds({mode:'clear'}));assert.equal(storage.getContacts().length,0);
   assert.equal(storage.getTasks().length,0);assert.equal(storage.getPlaces().length,19);
-  console.log('PASS v2 migration / CRUD / sharing / two views / alerts / timer / map / dashboard / sync mocks');
+  console.log('PASS v2 migration / CRUD / sharing / separate schedule and tasks tabs / alerts / timer / map / dashboard / sync mocks');
 }
 run().catch(e=>{console.error(e.stack);process.exitCode=1;});
