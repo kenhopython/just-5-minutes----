@@ -20,6 +20,10 @@
 
 ## 数据与配置
 
+点「导航」时，手机直接打开微信内置地图。电脑和开发者工具优先展示目的地面板，可用手机相机扫码，或复制地址、路线链接。微信地图空白时返回该面板即可选择其他方式。扫码或将链接粘贴到浏览器后，由 Google 地图规划路线。链接只含目的地，不含定位或手动起点。如需更改出发地，请在地图中选择。
+
+微信地图使用 `utils/studyPlaces.js` 中的 GCJ-02 坐标。外部路线使用同一地点的原始 WGS84 坐标。更改地点位置时，同步更新 `pages/study-room/destination.js` 以及 `assets/study/routes/<地点编号>.png`，二维码内容与该地点的路线链接相同。
+
 定位使用 `wx.getLocation`（GCJ-02）。请在小程序后台核对接口权限和《用户隐私保护指引》中的位置用途，并用真机测试授权、拒绝和重试。起点只保存在页面内存中，距离在本机计算，不写入日程或 Firebase。不会后台持续定位。
 
 `utils/storage.js` 统一读写本地 `just5_*`。独立集合为 `tasks`、`schedules`、`tags`、`contacts`、`places`、`settings`、`stats`、`profile`。首次打开由 `utils/schema.js` 迁移旧分类和日程标签，包括自定义分类、旧自修时间和地点。版本号存放在 `settings.schemaVersion`。保留原 ID、完成状态、卡点和专注记录。删除标签或联系人仅清除相关引用。

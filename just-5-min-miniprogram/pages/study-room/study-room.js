@@ -5,6 +5,7 @@ const { macauTime, opening, describeHours, distance, describeDistance, clock } =
 const { frame, pins } = require('./map');
 const local = require('./local-map');
 const shops = require('./merchant-layer');
+const { destination } = require('./destination');
 
 
 Page({
@@ -14,7 +15,8 @@ Page({
     latitude: 22.17, longitude: 113.556, scale: 11,
     markers: [], rows: [], chosen: null, hasOrigin: false,
     online:false, localPins:[], chart:null, shopLabels:[], maxScale:local.maxScale,
-    locationState:'idle', nearest:[], offMap:false
+    locationState:'idle', nearest:[], offMap:false,
+    navigation:null, navState:'', desktop:false
   },
 
   onLoad() {
@@ -34,8 +36,12 @@ Page({
       this.locate();
     }
   },
-  onHide() { this.stopLocating(); },
-  onUnload() { this.stopLocating(); },
+  onHide() {
+    this.stopLocating();
+    this.stopNavigationWait();
+    if (this.data.navState === 'opening') this.setData({navState:'ready'});
+  },
+  onUnload() { this.stopLocating(); this.stopNavigationWait(); },
   stopLocating() {
     this.locationRequest = null;
     if (this.data.locationState === 'loading') this.setData({locationState:this.previousState});
@@ -298,15 +304,58 @@ Page({
   },
 
   openMap() {
-    const { name, latitude, longitude, address } = this.data.chosen;
-    wx.openLocation({
-      name, latitude, longitude, address, scale: 17,
-      fail: () => wx.showModal({
-        title: name, content: address, confirmText: '复制地址',
-        success: res => { if (res.confirm) wx.setClipboardData({ data: name + ' ' + address }); }
-      })
+    if (!this.data.chosen || this.data.navigation) return;
+    const platform = wx.getDeviceInfo ? wx.getDeviceInfo().platform : '';
+    const desktop = ['devtools','windows','mac','linux'].includes(platform);
+    this.setData({navigation:destination(this.data.chosen), desktop, navState:'ready'});
+    // 模拟器可能返回 openLocation:ok 却只显示空白页。保留独立的路线入口。
+    if (!desktop) this.openWechatMap();
+  },
+  openWechatMap() {
+    if (!this.data.navigation || this.navRequest) return;
+    const {name,address,latitude,longitude} = this.data.navigation;
+    if (!wx.openLocation || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        Math.abs(latitude)>90 || Math.abs(longitude)>180) {
+      this.setData({navState:'failed'});
+      return;
+    }
+    const request = {};
+    this.navRequest = request;
+    this.setData({navState:'opening'});
+    const finish = navState => {
+      if (this.navRequest !== request) return;
+      this.stopNavigationWait();
+      this.setData({navState});
+    };
+    this.navTimeout = setTimeout(()=>finish('failed'),5000);
+    try {
+      wx.openLocation({
+        name,address,latitude,longitude,scale:17,
+        success:()=>finish('ready'),
+        fail:err=>finish(/cancel/i.test(err && err.errMsg) ? 'ready' : 'failed')
+      });
+    } catch (err) { finish('failed'); }
+  },
+  stopNavigationWait() {
+    clearTimeout(this.navTimeout);
+    this.navRequest = null;
+  },
+  closeNavigation() {
+    this.stopNavigationWait();
+    this.setData({navigation:null,navState:'',copyText:''});
+  },
+  copyDestination(e) {
+    if (!this.data.navigation) return;
+    const {name,address,link} = this.data.navigation;
+    const route = e.currentTarget.dataset.copy === 'route';
+    const data = route ? link : (name+' '+address).trim();
+    wx.setClipboardData({
+      data,
+      success:()=>ui.toast(route ? '已复制，请粘贴到浏览器' : '已复制地点和地址'),
+      fail:()=>{ if (this.data.navigation && this.data.navigation.link === link) this.setData({copyText:data}); }
     });
   },
+  keepNavigation() {},
 
   change(e) {
     this.setData({ [e.currentTarget.dataset.field]:e.detail.value });

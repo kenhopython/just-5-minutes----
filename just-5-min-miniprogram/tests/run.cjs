@@ -275,6 +275,51 @@ async function run() {
   nearby.onHide();locationRequest.success(pos);
   assert.ok(!nearby.data.hasOrigin);
   delete wx.getLocation;delete wx.getSetting;delete wx.openSetting;
+
+  const nav=page('study-room');
+  const {destination}=require('../pages/study-room/destination');
+  for (const place of nav.places) {
+    const target=destination(place);
+    assert.ok(fs.existsSync(path.join(root,target.qr)));
+    assert.ok(target.link.startsWith('https://www.google.com/maps/dir/?api=1&destination='));
+  }
+  let openOptions, navCalls=0, copied;
+  wx.openLocation=o=>{openOptions=o;navCalls++;};
+  wx.setClipboardData=o=>{copied=o.data;o.success();};
+  wx.getDeviceInfo=()=>({platform:'devtools'});
+  nav.selectPlace(1);nav.openMap();
+  assert.equal(navCalls,0);
+  assert.equal(nav.data.navigation.name,nav.data.chosen.name);
+  assert.ok(nav.data.navigation.link.endsWith('22.198451%2C113.546842'));
+  if(process.argv[2])assert.ok(nav.render().includes('复制路线链接'));
+  nav.copyDestination(ds({copy:'route'}));assert.equal(copied,nav.data.navigation.link);
+  nav.copyDestination(ds({copy:'address'}));assert.ok(copied.includes(nav.data.chosen.address));
+  nav.openWechatMap();nav.openWechatMap();
+  assert.equal(navCalls,1);
+  assert.equal(openOptions.latitude,nav.data.chosen.latitude);
+  openOptions.fail({errMsg:'openLocation:fail'});
+  assert.equal(nav.data.navState,'failed');
+  nav.closeNavigation();
+  wx.getDeviceInfo=()=>({platform:'ios'});
+  nav.selectPlace(16);nav.openMap();
+  assert.equal(navCalls,2);assert.equal(openOptions.name,nav.data.chosen.name);
+  openOptions.success();
+  assert.equal(nav.data.navState,'ready');
+  nav.closeNavigation();
+  const originalTimeout=global.setTimeout;
+  let expired;
+  try {
+    global.setTimeout=(fn,ms)=>{assert.equal(ms,5000);expired=fn;};
+    nav.openMap();
+  } finally {global.setTimeout=originalTimeout;}
+  expired();openOptions.success();
+  assert.equal(nav.data.navState,'failed');
+  nav.openWechatMap();nav.onHide();openOptions.fail({});
+  assert.equal(nav.data.navState,'ready');
+  nav.closeNavigation();
+  delete wx.openLocation;nav.openMap();
+  assert.equal(nav.data.navState,'failed');
+  nav.closeNavigation();delete wx.getDeviceInfo;delete wx.setClipboardData;
   assert.equal(requests,0);
   const me=page('me');me.reset(ds({mode:'demo'}));me.expand();me.render();
   await me.analyze();assert.equal(me.data.report.source,'本地分析');

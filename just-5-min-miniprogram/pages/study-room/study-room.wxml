@@ -14,7 +14,7 @@
   </view>
 
   <view class="map-box">
-    <map wx:if="{{online}}" id="macau" class="map" latitude="{{latitude}}" longitude="{{longitude}}"
+    <map wx:if="{{online && !navigation}}" id="macau" class="map" latitude="{{latitude}}" longitude="{{longitude}}"
       scale="{{scale}}" min-scale="{{10}}" max-scale="{{20}}" markers="{{markers}}"
       enable-scroll="{{true}}" enable-zoom="{{true}}" enable-rotate="{{false}}" show-scale="{{true}}"
       bindregionchange="onRegionChange" bindmarkertap="onMarker" bindcallouttap="onMarker"
@@ -77,7 +77,7 @@
         <view class="place-name">{{chosen.name}}</view>
         <view class="address">{{chosen.address}}</view>
       </view>
-      <view class="directions" bindtap="openMap" hover-class="pressed" aria-role="button">
+      <view class="directions tap" catchtap="openMap" hover-class="pressed" aria-role="button" aria-label="导航到{{chosen.name}}">
         <view class="pointer"></view>导航
       </view>
     </view>
@@ -133,5 +133,26 @@
     <view>澳门时间 · 开放安排以场地公告为准</view>
     <view>位置仅供参考，座位以现场为准。</view>
     <view class="source" bindtap="showSource">资料来源 · 地点含 © OpenStreetMap contributors</view>
+  </view>
+</view>
+<view class="shade {{navigation?'open':''}}" bindtap="closeNavigation">
+  <view wx:if="{{navigation}}" class="sheet route-sheet" catchtap="keepNavigation">
+    <view class="between">
+      <view class="heading flex">{{navigation.name}}</view>
+      <view class="icon-btn" bindtap="closeNavigation" aria-label="关闭导航" aria-role="button">×</view>
+    </view>
+    <text class="route-address" user-select>{{navigation.address}}</text>
+    <block wx:if="{{desktop && navigation.qr}}">
+      <image class="route-code" mode="aspectFit" src="{{navigation.qr}}" aria-label="目的地路线二维码"/>
+      <view class="route-caption">用手机相机扫码，在 Google 地图查看路线</view>
+    </block>
+    <view wx:if="{{navState==='failed'}}" class="outside-note">微信地图未能打开。可复制路线链接到浏览器，或复制地址到地图应用。</view>
+    <view wx:elif="{{!desktop || !navigation.qr}}" class="route-caption">如果微信地图空白，可复制 Google 地图路线链接到浏览器。</view>
+    <button class="primary" bindtap="openWechatMap" disabled="{{navState==='opening'}}">{{navState==='opening'?'正在打开…':'打开微信地图'}}</button>
+    <view class="actions">
+      <button class="secondary" data-copy="route" bindtap="copyDestination">复制路线链接</button>
+      <button class="secondary" data-copy="address" bindtap="copyDestination">复制地址</button>
+    </view>
+    <view wx:if="{{copyText}}" class="route-caption">复制失败，请长按下方文字复制<view><text user-select>{{copyText}}</text></view></view>
   </view>
 </view>
