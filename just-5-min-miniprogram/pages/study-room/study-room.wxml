@@ -14,7 +14,7 @@
   </view>
 
   <view class="map-box">
-    <map wx:if="{{!mapError}}" id="macau" class="map" latitude="{{latitude}}" longitude="{{longitude}}"
+    <map wx:if="{{online}}" id="macau" class="map" latitude="{{latitude}}" longitude="{{longitude}}"
       scale="{{scale}}" min-scale="{{10}}" max-scale="{{19}}" markers="{{markers}}"
       enable-scroll="{{true}}" enable-zoom="{{true}}" enable-rotate="{{false}}" show-scale="{{true}}"
       bindregionchange="onRegionChange" bindmarkertap="onMarker" bindcallouttap="onMarker"
@@ -24,19 +24,34 @@
         <cover-view class="zoom-key zoom-minus" data-step="-1" catchtap="zoom" aria-label="缩小地图">−</cover-view>
       </cover-view>
     </map>
-    <view wx:else class="map-failed">
-      <text>地图暂时无法载入</text>
-      <text class="minor">仍可在下方查看地点及安排自修</text>
-      <view class="link" bindtap="retryMap">重新载入</view>
-    </view>
+    <block wx:else>
+      <view class="offline" bindtouchstart="beginMap" catchtouchmove="moveMap" bindtouchend="endMap" bindtouchcancel="endMap" bindtap="tapLocal">
+        <image class="atlas" src="/assets/study/macau.png" mode="scaleToFill"
+          style="width:{{chart.w}}px;height:{{chart.h}}px;left:{{chart.left}}px;top:{{chart.top}}px"/>
+        <view wx:for="{{localPins}}" wx:key="id" class="local-pin {{item.selected?'picked-pin':''}}"
+          style="left:{{item.x}}px;top:{{item.y}}px" data-id="{{item.id}}" catchtap="localMarker">
+          <view wx:if="{{item.group}}" class="cluster" style="background:{{item.color}}">
+            <text wx:if="{{item.side==='above'}}">{{item.label}}</text>
+          </view>
+          <image wx:else class="pin-symbol {{item.id===99?'local-origin':''}}" src="{{item.icon}}" />
+          <view wx:if="{{item.label && (!item.group || item.side!=='above')}}" class="pin-label {{item.side}}"
+            style="background:{{item.color}};margin-left:{{item.side==='above'?item.shift:0}}px">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="zoom-tools">
+        <view class="zoom-key tap" data-step="1" catchtap="zoom" aria-label="放大地图">＋</view>
+        <view class="zoom-key tap zoom-minus" data-step="-1" catchtap="zoom" aria-label="缩小地图">−</view>
+      </view>
+      <view class="attribution">© OpenStreetMap contributors</view>
+    </block>
   </view>
   <view class="map-line">
     <view wx:if="{{hasOrigin}}" class="origin">
-      <view class="origin-mark"></view>距所选起点 · 直线距离
+      <view class="origin-mark"></view>直线距离
       <text class="link" bindtap="clearOrigin">清除</text>
     </view>
-    <view wx:elif="{{!mapError}}" class="origin"><view class="origin-mark"></view>点地图选起点，按距离找自修地点</view>
-    <text wx:else>可按地区及类型筛选</text>
+    <view wx:else class="origin"><view class="origin-mark"></view>{{online?'底图空白可切回离线图':'点地图选起点'}}</view>
+    <view class="link map-switch" bindtap="toggleMap">{{online?'切回离线图':'腾讯街道图'}} ›</view>
     <view class="link" bindtap="resetMap">复位</view>
   </view>
 

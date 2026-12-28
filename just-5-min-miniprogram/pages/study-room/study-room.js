@@ -3,6 +3,7 @@ const ui = require('../../utils/ui');
 const { areas, categories } = require('../../utils/studyPlaces');
 const { macauTime, opening, describeHours, distance, describeDistance, clock } = require('../../utils/studyPlanner');
 const { frame, pins } = require('./map');
+const local = require('./local-map');
 
 
 Page({
@@ -11,7 +12,7 @@ Page({
     related:[],
     latitude: 22.17, longitude: 113.556, scale: 11,
     markers: [], rows: [], chosen: null, hasOrigin: false,
-    mapError: false
+    online:false, localPins:[], chart:null
   },
 
   onLoad() {
@@ -73,9 +74,10 @@ Page({
 
   drawPins() {
     const { chosen, scale } = this.data;
-    const result = pins(this.points, Math.floor(scale), chosen && chosen.id, this.origin);
+    const chart = local.viewport(this.mapWidth,this.mapHeight,this.data);
+    const result = pins(this.points, this.data.online ? Math.floor(scale) : chart.scale, chosen && chosen.id, this.origin);
     this.clusters = result.clusters;
-    this.setData({ markers: result.markers });
+    this.setData({ markers:result.markers,chart,localPins:local.project(chart,result.markers) });
   },
 
   onArea(e) {
@@ -92,18 +94,22 @@ Page({
 
   resetMap() {
     this.origin = null;
-    this.setData({ area: 0, category: 'all', mapError: false });
+    this.setData({ area: 0, category: 'all' });
     this.filterPlaces();
     this.refresh();
   },
 
   zoom(e) {
-    const scale = Math.min(19, Math.max(10, Math.round(this.data.scale) + Number(e.currentTarget.dataset.step)));
-    this.setData({ scale });
+    const step = Number(e.currentTarget.dataset.step);
+    if (!this.data.online) {
+      const chart = this.data.chart;
+      this.setData({ ...local.pan(chart,0,0), scale:Math.min(16,Math.max(11,Math.round(chart.scale)+step)) });
+    } else this.setData({ scale:Math.min(19,Math.max(10,Math.round(this.data.scale)+step)) });
     this.drawPins();
   },
 
   onRegionChange(e) {
+    if (!this.data.online) return;
     if (!e.detail || (e.type !== 'end' && e.detail.type !== 'end')) return;
     const { scale, centerLocation } = e.detail;
     if ((e.causedBy || e.detail.causedBy) === 'update') return;
@@ -123,7 +129,7 @@ Page({
     const id = Number(e.detail.markerId ?? e.markerId);
     const group = this.clusters[id];
     if (group) {
-      this.fit(group, Math.max(13, Math.min(19, Math.floor(this.data.scale) + 1)));
+      this.fit(group, Math.max(13, Math.min(this.data.online ? 19 : 16, Math.floor(this.data.scale) + 1)));
       this.drawPins();
     } else if (id !== 99) {
       this.selectPlace(id);
@@ -157,8 +163,61 @@ Page({
     this.refresh();
   },
 
-  onMapError() { this.setData({ mapError: true }); },
-  retryMap() { this.setData({ mapError: false }); },
+  toggleMap() {
+    const online = !this.data.online;
+    const chart = this.data.chart;
+    this.setData({ online, ...(online ? { ...local.pan(chart,0,0),scale:Math.round(chart.scale) } : {scale:chart.scale}) });
+    this.drawPins();
+  },
+  onMapError() {
+    if (!this.data.online) return;
+    this.toggleMap();
+    ui.toast('已切回离线地图');
+  },
+  localMarker(e) {
+    if (this.moved) return;
+    this.onMarker({detail:{markerId:e.currentTarget.dataset.id}});
+  },
+  beginMap(e) {
+    const [a,b] = e.touches;
+    this.moved = false;
+    this.drag = { chart:this.data.chart, x:a.clientX,y:a.clientY,
+      span:b ? Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY) : 0 };
+  },
+  moveMap(e) {
+    const d = this.drag;
+    if (!d) return;
+    const [a,b] = e.touches;
+    const dx=a.clientX-d.x, dy=a.clientY-d.y;
+    if (Math.hypot(dx,dy)<4 && !b && !this.moved) return;
+    this.moved = true;
+    if (b && d.span) {
+      const span=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+      this.setData({ ...local.pan(d.chart,0,0),scale:Math.max(11,Math.min(16,d.chart.scale+Math.log2(span/d.span))) });
+      this.drawPins();
+    } else if (!d.span) {
+      const center=local.pan(d.chart,dx,dy);
+      const chart=local.viewport(this.mapWidth,this.mapHeight,{...center,scale:d.chart.scale});
+      this.setData({ ...local.pan(chart,0,0), chart,localPins:local.project(chart,this.data.markers) });
+    }
+  },
+  endMap() { this.drag = null; },
+  tapLocal(e) {
+    if (this.moved) return;
+    const chart = this.data.chart;
+    this.createSelectorQuery().select('.offline').boundingClientRect().selectViewport().scrollOffset().exec(([rect,scroll])=>{
+      if (!rect || !scroll) return;
+      const x=e.detail.x-rect.left-scroll.scrollLeft, y=e.detail.y-rect.top-scroll.scrollTop;
+      if (x<chart.left || x>chart.left+chart.w) return;
+      this.onTapMap({detail:local.coordinate(chart,x,y)});
+    });
+  },
+  onResize(e) {
+    const width=e.size.windowWidth;
+    this.mapWidth=width*702/750;
+    this.mapHeight=Math.max(230,Math.min(380,width*530/750));
+    this.drawPins();
+  },
 
   openMap() {
     const { name, latitude, longitude, address } = this.data.chosen;

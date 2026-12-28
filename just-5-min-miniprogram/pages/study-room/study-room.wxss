@@ -15,11 +15,29 @@
 .dot { width: 14rpx; height: 14rpx; border-radius: 50%; margin-right: 8rpx; }
 .active .dot { box-shadow: 0 0 0 2rpx #fff; }
 .map-box, .map { width: 100%; height: 530rpx; min-height: 230px; max-height: 380px; border-radius: 30rpx; overflow: hidden; }
-.map-box { position: relative; background: #e7eee8; }
+.map-box { position: relative; background: #cce6ee; }
+.offline { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; }
+.atlas,.local-pin,.cluster,.pin-label,.pin-symbol,.attribution { position:absolute; }
+.atlas { pointer-events:none; }
+.local-pin { width:44px; height:44px; margin:-22px; }
+.picked-pin { z-index:1; }
+.pin-symbol { width:26px; height:32px; left:9px; bottom:22px; }
+.picked-pin .pin-symbol { width:32px; height:40px; left:6px; }
+.pin-symbol.local-origin { width:20px; height:20px; left:12px; bottom:12px; }
+.cluster,.pin-label { border:2px solid white; color:#fff; font-size:12px; font-weight:600; line-height:24px; box-shadow:0 2px 6px #28464433; white-space:nowrap; }
+.cluster { top:50%; left:50%; transform:translate(-50%,-50%); min-width:16px; min-height:16px; border-radius:22px; text-align:center; }
+.cluster text { padding:0 6px; }
+.pin-label { border-width:0; border-radius:8px; padding:2px 9px; top:8px; }
+.pin-label.left { right:36px; }
+.pin-label.right { left:36px; }
+.pin-label.above { left:50%; transform:translateX(-50%); top:auto; bottom:65px; max-width:168px; overflow:hidden; text-overflow:ellipsis; }
+.attribution { left:0; bottom:0; padding:2px 8px; font-size:10px; color:#435b60; background:#ffffffce; pointer-events:none; }
+.map-box .zoom-tools { z-index:3; }
+.map-switch { margin-left:auto; padding:0 14rpx; }
 .zoom-tools { position: absolute; top: 26rpx; right: 22rpx; background: #fff; box-shadow: 0 6rpx 16rpx rgba(0,0,0,.12); border-radius: 18rpx; }
 .zoom-key { text-align: center; font-size: 44rpx; line-height: 84rpx; height: 88rpx; width: 88rpx; color: #324c40; }
 .zoom-minus { border-top: 1px solid #e8e8e3; }
-.map-failed, .empty { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; }
+.empty { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; }
 .empty { padding: 60rpx 10rpx; background: #fff; border-radius: 26rpx; }
 .map-line, .list-head { justify-content: space-between; }
 .map-line { font-size: 23rpx; margin: 0 6rpx; color: #736d66; }

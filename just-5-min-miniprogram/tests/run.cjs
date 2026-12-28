@@ -161,7 +161,34 @@ async function run() {
   assert.equal(storage.getScheduleById('one').linkedTaskId,'');
   const room=page('study-room');
   assert.equal(room.data.rows.length,19);assert.ok(room.data.markers.length);
+  const local=require('../pages/study-room/local-map');
+  assert.equal(room.data.online,false);
+  assert.equal(room.data.localPins.length,3);
+  const atlas=fs.readFileSync(path.join(root,'assets/study/macau.png'));
+  assert.equal(atlas.readUInt32BE(16),2450);
+  assert.equal(atlas.readUInt32BE(20),3400);
+  for(const p of storage.getPlaces()){
+    const frame=local.viewport(350,265,{latitude:p.lat,longitude:p.lng,scale:16});
+    const [dot]=local.project(frame,[{latitude:p.lat,longitude:p.lng,id:p.id}]);
+    const location=local.coordinate(frame,dot.x,dot.y);
+    assert.ok(Math.abs(location.latitude-p.lat)<1e-7 && Math.abs(location.longitude-p.lng)<1e-7);
+  }
+  room.toggleMap();assert.equal(room.data.online,true);
+  room.onMapError();assert.equal(room.data.online,false);
+  room.zoom(ds({step:1}));assert.equal(room.data.chart.scale,12);
+  room.resetMap();
   room.onMarker({detail:{markerId:room.data.markers[0].id}});assert.ok(room.data.scale>=13);
+  const visible=room.data.localPins.flatMap(pin=>room.clusters[pin.id] || [pin]).map(p=>p.id);
+  assert.deepEqual(visible.sort(),storage.getPlaces().filter(p=>p.area===1).map(p=>p.id).sort());
+  room.beginMap({touches:[{clientX:100,clientY:100}]});
+  const start=room.data.chart.left;
+  room.moveMap({touches:[{clientX:115,clientY:100}]});
+  assert.ok(Math.abs(room.data.chart.left-start-15)<0.01);
+  room.endMap();
+  room.beginMap({touches:[{clientX:100,clientY:100},{clientX:150,clientY:100}]});
+  room.moveMap({touches:[{clientX:100,clientY:100},{clientX:200,clientY:100}]});
+  assert.equal(room.data.chart.scale,14);
+  room.endMap();
   room.onCategory(ds({key:'room'}));assert.equal(room.data.rows.length,2);
   room.resetMap();room.onMarker({detail:{markerId:13}});
   assert.equal(room.data.related.length,1);
