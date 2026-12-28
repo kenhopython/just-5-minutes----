@@ -1,56 +1,73 @@
 const storage = require('../../utils/storage');
-const startStudy = require('../../utils/studyStart');
-const { areas, categories, places } = require('../../utils/studyPlaces');
-const { recommend } = require('../../utils/studyPlanner');
+const ui = require('../../utils/ui');
+const { areas, categories } = require('../../utils/studyPlaces');
+const { macauTime, opening, describeHours, distance, describeDistance, clock } = require('../../utils/studyPlanner');
 const { frame, pins } = require('./map');
-const durations = [15, 25, 45, 60];
+
 
 Page({
   data: {
-    areas, categories, area: 0, category: 'all', durationIndex: 1,
-    durationLabels: durations.map(n => n + ' 分钟'),
+    areas, categories, area: 0, category: 'all', date:'', time:'', today:'',
+    related:[],
     latitude: 22.17, longitude: 113.556, scale: 11,
-    markers: [], rows: [], chosen: null, plan: null, hasOrigin: false,
-    mapError: false, saving: false
+    markers: [], rows: [], chosen: null, hasOrigin: false,
+    mapError: false
   },
 
   onLoad() {
     const { windowWidth } = wx.getWindowInfo();
     this.mapWidth = windowWidth * 702 / 750;
     this.mapHeight = Math.max(230, Math.min(380, windowWidth * 530 / 750));
+    this.setData({ today:macauTime(Date.now()).today });
+    this.suggestTime();
+    this.loadPlaces();
     this.filterPlaces();
   },
 
-  onShow() {
-    this.refresh();
-    clearInterval(this.interval);
-    this.interval = setInterval(() => this.refresh(), 60000);
+  onShow() { this.refreshFromStorage(); },
+  loadPlaces() {
+    this.places = storage.getPlaces().map(p => ({
+      ...p, latitude:p.lat, longitude:p.lng, category:p.category || (p.type === '自修室' ? 'room' : 'library')
+    }));
   },
-
-  onHide() { clearInterval(this.interval); },
-  onUnload() { clearInterval(this.interval); },
+  refreshFromStorage() {
+    this.loadPlaces();
+    const { area, category } = this.data;
+    this.points = this.places.filter(p => (!area || p.area === area) && (category === 'all' || p.category === category));
+    const now = macauTime(Date.now());
+    this.setData({ today:now.today });
+    if (this.data.date < now.today || (this.data.date === now.today && this.data.time < clock(now.minute))) this.suggestTime();
+    this.refresh();
+  },
+  suggestTime() {
+    const now = macauTime(Date.now());
+    const next = Math.ceil((now.minute + 15) / 5) * 5;
+    this.setData({ date:now.dates[next >= 1440 ? 1 : 0], time:clock(next % 1440) });
+  },
 
   filterPlaces() {
     const { area, category } = this.data;
-    this.points = places.filter(p => (!area || p.area === area) && (category === 'all' || p.type === category));
+    this.points = this.places.filter(p => (!area || p.area === area) && (category === 'all' || p.category === category));
     this.selectedId = null;
-    this.fit(this.points.length ? this.points : places.filter(p => !area || p.area === area));
+    this.fit(this.points.length ? this.points : this.places.filter(p => !area || p.area === area));
   },
 
   fit(points, minScale = 10) {
-    this.setData(frame(points, this.mapWidth, this.mapHeight, minScale));
-  },
-
-  suggestion() {
-    return recommend({
-      places: this.points, origin: this.origin, selectedId: this.selectedId, customTopic: this.customTopic,
-      minutes: durations[this.data.durationIndex], schedules: storage.getSchedules(), tasks: storage.getTasks()
-    });
+    if (points.length) this.setData(frame(points, this.mapWidth, this.mapHeight, minScale));
   },
 
   refresh() {
-    const { rows, chosen, plan } = this.suggestion();
-    this.setData({ rows, chosen, plan, hasOrigin: !!this.origin });
+    const { date } = this.data;
+    const rows = this.points.map(place => {
+      const meters = this.origin ? distance(this.origin,place) : 0;
+      const hours = describeHours(opening(place.hours,date));
+      return { ...place, meters, distanceText:this.origin ? describeDistance(meters) : '',
+        dateHours:hours === '今日休馆' ? '当天休馆' : hours };
+    }).sort((a,b) => a.meters - b.meters);
+    const chosen = rows.find(p => p.id === this.selectedId) || rows[0] || null;
+    const related = chosen ? storage.getSchedules().filter(s => s.placeId === chosen.id)
+      .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time)) : [];
+    this.setData({ rows, chosen, related, hasOrigin:!!this.origin });
     this.drawPins();
   },
 
@@ -74,6 +91,7 @@ Page({
   },
 
   resetMap() {
+    this.origin = null;
     this.setData({ area: 0, category: 'all', mapError: false });
     this.filterPlaces();
     this.refresh();
@@ -153,67 +171,26 @@ Page({
     });
   },
 
-  onDuration(e) {
-    this.setData({ durationIndex: Number(e.detail.value) });
+  change(e) {
+    this.setData({ [e.currentTarget.dataset.field]:e.detail.value });
     this.refresh();
   },
 
-  editTopic() {
-    if (!this.data.plan || this.data.plan.saved) return;
-    wx.showModal({
-      title: '这次想学什么？',
-      editable: true, content: this.data.plan.topic, placeholderText: '留空恢复自动推荐',
-      success: res => {
-        if (!res.confirm) return;
-        this.customTopic = (res.content || '').trim();
-        this.refresh();
-      }
-    });
-  },
+  details(e) { ui.edit('schedules',{ id:e.currentTarget.dataset.id }); },
 
-  savePlan() {
-    const { plan, saving } = this.data;
-    if (!plan || plan.saved || saving) return;
-    const save = () => {
-      // 弹窗打开期间时间或日程可能已变动，绝不静默改为另一场。
-      const next = this.suggestion().plan;
-      if (!next || next.saved || next.date !== plan.date || next.title !== plan.title) {
-        this.refresh();
-        wx.showToast({ title: '建议已更新，请确认新时段', icon: 'none' });
-        return;
-      }
-      this.setData({ saving: true });
-      try {
-        const { placeId, topic, start, end, unverified } = plan;
-        storage.createScheduleItem({
-          title: plan.title, date: plan.date, tagKey: 'review', urgency: 'medium',
-          study: { placeId, topic, start, end, unverified }
-        });
-        this.customTopic = '';
-        this.refresh();
-        wx.showToast({ title: '已加入日程' });
-      } catch (error) {
-        wx.showToast({ title: '保存失败，请重试', icon: 'none' });
-      } finally {
-        this.setData({ saving: false });
-      }
-    };
-    if (plan.unverified) {
-      wx.showModal({
-        title: '场地开放时间待确认',
-        content: '这是自修时间建议。请先向场地确认能否使用，不会为你预订座位。',
-        confirmText: '仍然加入', success: r => { if (r.confirm) save(); }
-      });
-    } else save();
-  },
-
-  viewPlan() {
-    getApp().globalData.studyDate = this.data.plan.date;
-    wx.switchTab({ url: '/pages/tasks/tasks' });
-  },
-
-  startFive() {
-    startStudy(this.data.plan.topic, '复习');
+  next() {
+    const { date, time, chosen } = this.data;
+    if (!chosen || !date || !time) return;
+    const now = macauTime(Date.now());
+    if (date < now.today || (date === now.today && time < clock(now.minute))) return ui.toast('请选择未来的时间');
+    const open = opening(chosen.hours,date);
+    const [h,m] = time.split(':').map(Number);
+    const minutes = h*60+m;
+    const proceed = () => ui.edit('schedules', { date,time,placeId:chosen.id,title:'自修' });
+    const outside = open && (!open.length || minutes < open[0] || minutes >= open[1]);
+    if (outside && !(chosen.hours === 'overnight' && minutes < 120)) {
+      wx.showModal({ title:'不在常规开放时段',content:'可在下一步调整时间。',confirmText:'继续',success:r => { if(r.confirm) proceed(); } });
+    } else proceed();
   },
 
   showSource() {

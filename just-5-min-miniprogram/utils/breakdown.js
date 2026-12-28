@@ -1,11 +1,13 @@
 /**
- * 拆步引擎（系统替用户拆，精简短句，降低视觉负担）
+ * 用户主动选择「AI 建议」时生成可编辑的步骤。
  * 策略：预置模板 + 关键词匹配兜底，预留 AI 接口（breakDownWithAI）
  */
 
 const AI_CONFIG = {
   enabled: false,
-  endpoint: 'https://your-api-domain.example.com/v1/breakdown',
+  endpoint: '',
+  analysisEndpoint: '',
+  tipsEndpoint: '',
   apiKey: ''
 };
 
@@ -65,7 +67,7 @@ const TEMPLATES = [
     buildSteps(title) {
       return [
         `新建文档，先敲下「${title}」标题`,
-        '随手写 3 行“烂句子”当草稿',
+        '先写 3 行草稿，暂时不修改',
         '把这 3 行改成 3 个小标题'
       ];
     }
@@ -148,12 +150,14 @@ function breakDownWithAI(rawTitle) {
       },
       success(res) {
         const data = res && res.data;
-        if (data && Array.isArray(data.steps) && data.steps.length > 0) {
+        const steps = data && Array.isArray(data.steps)
+          ? data.steps.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()) : [];
+        if (res.statusCode >= 200 && res.statusCode < 300 && steps.length) {
           resolve({
             category: data.category || 'AI 拆步',
             source: 'ai',
             suggestedIfThen: data.suggestedIfThen || fallback.suggestedIfThen,
-            steps: data.steps.slice(0, 3)
+            steps: steps.slice(0, 5)
           });
         } else {
           resolve(fallback);
@@ -163,7 +167,7 @@ function breakDownWithAI(rawTitle) {
         resolve(fallback);
       }
     });
-  });
+  }).catch(() => fallback);
 }
 
 module.exports = {

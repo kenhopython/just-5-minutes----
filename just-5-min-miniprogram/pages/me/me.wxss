@@ -1,0 +1,29 @@
+.identity { gap:24rpx; }
+.avatar { display:flex; align-items:center; justify-content:center; width:110rpx; height:110rpx; background:#F5F3EA; border-radius:50%; font-size:56rpx; }
+.avatar image { width:100rpx; height:92rpx; }
+.insight { background:linear-gradient(120deg,#DCEEE1,#F3F0DC); padding:36rpx; position:relative; overflow:hidden; }
+.insight .heading { font-size:42rpx; color:#244D3C; }
+.insight .sub { color:#486654; margin:4rpx 0 26rpx; }
+.insight button { width:230rpx; }
+.motif { position:absolute; right:45rpx; bottom:40rpx; display:flex; gap:14rpx; align-items:flex-end; transform:rotate(12deg); }
+.motif view { height:68rpx; width:34rpx; border-radius:22rpx; background:#C2D7B6; }
+.motif view:nth-child(2) { height:110rpx; background:#9EBFA5; }
+.motif view:nth-child(3) { height:156rpx; background:#78A28D; }
+.section { font-size:32rpx; font-weight:650; margin:34rpx 4rpx 16rpx; }
+.numbers,.columns,.stat { display:flex; align-items:center; font-size:23rpx; color:#766F67; justify-content:space-between; }
+.numbers { text-align:center; gap:6rpx; padding:12rpx 0 28rpx; border-bottom:1rpx solid #EFEDE7; }
+.number { font-size:40rpx; color:#2E5340; font-weight:650; }
+.title { font-weight:600; font-size:27rpx; }
+.stat { min-height:58rpx; font-size:25rpx; gap:15rpx; }
+.stat-label { width:170rpx; word-break:break-all; }
+.track { flex:1; height:14rpx; border-radius:14rpx; background:#F3F0EB; overflow:hidden; }
+.bar { height:100%; border-radius:14rpx; transition:width 240ms ease-out; }
+.rule { margin-top:20rpx; padding-top:10rpx; border-top:1rpx solid #ECEBE6; }
+.columns { align-items:flex-end; justify-content:space-around; height:182rpx; }
+.column { width:70rpx; margin:auto auto 8rpx; border-radius:12rpx 12rpx 0 0; background:#80A992; }
+.menu { padding-top:8rpx; padding-bottom:8rpx; }
+.menu .between { min-height:106rpx; border-bottom:1rpx solid #F1EEE8; }
+.menu .between:last-child { border:0; }
+.input { margin:26rpx 0; }
+.conclusion { padding:18rpx 0; border-bottom:1rpx solid #F1EEE8; word-break:break-all; }
+.advice { background:#EFF5EB; color:#315C41; margin-top:24rpx; padding:22rpx; border-radius:24rpx; }

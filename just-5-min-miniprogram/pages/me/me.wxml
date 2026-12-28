@@ -1,0 +1,115 @@
+<view class="page enter">
+  <view class="between card tap identity" bindtap="show" data-name="profile">
+    <view class="avatar">
+      <image wx:if="{{settings.avatar==='小五'}}" src="/assets/xiaowu.svg" mode="aspectFit"/>
+      <text wx:else>{{settings.avatar}}</text>
+    </view>
+    <view class="flex"><view class="heading">{{settings.nickname}}</view><text class="sub">个人信息</text></view>
+    <text class="arrow">›</text>
+  </view>
+  <view class="card insight">
+    <view class="heading">AI 分析</view>
+    <view class="sub">看看你在什么时候更容易开始</view>
+    <button class="primary" bindtap="analyze">开始分析</button>
+    <view class="motif"><view></view><view></view><view></view></view>
+  </view>
+  <view class="section">学习看板</view>
+  <view class="card">
+    <view class="numbers">
+      <view><view class="number">{{board.stats.todayStartCount}}</view>今日启动</view>
+      <view><view class="number">{{board.stats.totalStartCount}}</view>累计启动</view>
+      <view><view class="number">{{board.stats.todayFocusMinutes}}</view>今日分钟</view>
+      <view><view class="number">{{board.stats.focusMinutes}}</view>累计分钟</view>
+    </view>
+    <view class="line title">常见卡点</view>
+    <view class="stat" wx:for="{{board.blockers}}" wx:key="id">
+      <text class="stat-label">{{item.name}}</text>
+      <view class="track"><view class="bar" style="width:{{item.percent}}%; background:{{item.color}}"></view></view>
+      <text>{{item.count}} 次</text>
+    </view>
+    <view class="between tap rule" bindtap="expand">
+      <text class="label">地点、时段和标签</text><text class="caret {{expanded?'open':''}}">›</text>
+    </view>
+    <view class="fold {{expanded?'open':''}}"><view class="fold-body">
+      <text class="title">常选自修地点</text>
+      <view class="stat" wx:for="{{board.venues}}" wx:key="id"><text class="flex">{{item.name}}</text>{{item.count}} 次</view>
+      <view class="sub" wx:if="{{!board.venues.length}}">暂无地点记录</view>
+      <view class="line title">复习时段</view>
+      <view class="columns">
+        <view wx:for="{{board.times}}" wx:key="name" class="period">
+          <view class="column" style="height:{{item.percent*1.2+3}}rpx"></view>
+          <view>{{item.name}} · {{item.count}} 次</view>
+        </view>
+      </view>
+      <view class="line title">标签占比</view>
+      <view class="stat" wx:for="{{board.tags}}" wx:key="id">
+        <text class="stat-label">{{item.name}}</text><view class="track"><view class="bar" style="width:{{item.percent}}%;background:{{item.color}}"></view></view><text>{{item.percent}}%</text>
+      </view>
+      <text class="sub" wx:if="{{!board.tags.length}}">暂无标签记录</text>
+      <view class="line title">常一起学习的人</view>
+      <view class="stat" wx:for="{{board.people}}" wx:key="id"><text class="flex">{{item.name}}</text>{{item.count}} 次</view>
+      <text wx:if="{{!board.people.length}}" class="sub">暂无关联记录</text>
+      <view class="between"><text class="title">完成率</text><text>{{board.total?board.completion+'%':'—'}}</text></view>
+      <view class="between"><text class="title">日程紧急度</text><text wx:for="{{board.urgency}}" wx:key="name">{{item.name}} · {{item.count}}</text></view>
+    </view></view>
+  </view>
+  <view class="section">设置</view>
+  <view class="card menu">
+    <view class="between tap" bindtap="manage" data-name="tag-manage">标签管理<text class="arrow">›</text></view>
+    <view class="between tap" bindtap="manage" data-name="contacts">联系人<text class="arrow">›</text></view>
+    <label class="between">
+      <view>通知提醒<view class="sub">在日程页提示测验和作业</view></view>
+      <switch color="#407458" checked="{{settings.reminders}}" bindchange="remind"/>
+    </label>
+    <view class="between tap" bindtap="sync">
+      <view>Firebase 同步<view class="sub">{{connected?'云端已启用':'仅保存在本机'}}</view></view>
+      <text class="link">{{syncing?'同步中':connected?'手动同步':'未配置'}} ›</text>
+    </view>
+    <view class="between tap" bindtap="show" data-name="data">演示与清空<text class="arrow">›</text></view>
+  </view>
+  <view class="section">资讯</view>
+  <view class="card menu">
+    <view class="between tap" bindtap="show" data-name="tips">学习小贴士<text class="arrow">›</text></view>
+    <view class="between tap" bindtap="show" data-name="more">更多<text class="arrow">›</text></view>
+  </view>
+
+  <view class="shade {{sheet?'open':''}}" bindtap="hide" aria-hidden="{{!sheet}}">
+    <view class="sheet" catchtap="noop">
+      <view class="between">
+        <text class="heading">{{sheet==='profile'?'个人信息':sheet==='report'?(loading?'正在分析':report.source):sheet==='data'?'数据管理':sheet==='tips'?'学习小贴士':'给未来的自己'}}</text>
+        <view class="icon-btn" bindtap="hide" aria-label="关闭">×</view>
+      </view>
+      <block wx:if="{{sheet==='profile'}}">
+        <view class="chips">
+          <view class="pill {{item===avatar?'picked':''}}" wx:for="{{avatars}}" wx:key="*this" data-value="{{item}}" bindtap="avatar">{{item}}</view>
+        </view>
+        <input class="input" maxlength="16" focus="{{focus}}" value="{{nickname}}" bindinput="rename" placeholder="昵称" cursor-spacing="100"/>
+        <button class="secondary" bindtap="saveProfile">保存</button>
+      </block>
+      <block wx:elif="{{sheet==='report'}}">
+        <view class="sub" wx:if="{{loading}}">正在整理学习记录…</view>
+        <block wx:else>
+          <view class="conclusion" wx:for="{{report.lines}}" wx:key="index">{{item}}</view>
+          <view class="advice"><view class="label">下一步</view>{{report.advice}}</view>
+        </block>
+      </block>
+      <block wx:elif="{{sheet==='data'}}">
+        <button class="secondary" bindtap="reset" data-mode="demo">演示数据</button>
+        <button class="danger" bindtap="reset" data-mode="clear">清空数据</button>
+      </block>
+      <block wx:elif="{{sheet==='tips'}}">
+        <view wx:for="{{tips}}" wx:key="index">
+          <view class="between tap" data-index="{{index}}" bindtap="tip">{{item.title}}<text class="caret {{tipIndex===index?'open':''}}">›</text></view>
+          <view class="fold {{tipIndex===index?'open':''}}"><view class="fold-body sub">{{item.text}}</view></view>
+        </view>
+      </block>
+      <block wx:elif="{{sheet==='more'}}">
+        <view class="sub" wx:if="{{!profile.futureNotes.length}}">收工时可以给下次留一句话</view>
+        <view class="conclusion" wx:for="{{profile.futureNotes}}" wx:key="id">{{item.content}}<view class="sub">{{item.taskTitle}}</view></view>
+        <view class="line title">卡点记录</view>
+        <view wx:for="{{profile.logs}}" wx:key="id" class="conclusion">{{item.taskTitle}}<view class="sub">{{item.blockerLabel}} · {{item.timeText}}</view></view>
+        <view class="sub" wx:if="{{!profile.logs.length}}">还没有记录</view>
+      </block>
+    </view>
+  </view>
+</view>

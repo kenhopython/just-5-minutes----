@@ -1,47 +1,51 @@
 {
   "pages": [
-    "pages/index/index",
+    "pages/launch/launch",
+    "pages/schedule/schedule",
     "pages/tasks/tasks",
-    "pages/study/study",
-    "pages/timer/timer",
-    "pages/profile/profile"
+    "pages/study-room/study-room",
+    "pages/me/me",
+    "pages/task-edit/task-edit",
+    "pages/schedule-edit/schedule-edit",
+    "pages/tag-manage/tag-manage",
+    "pages/contacts/contacts",
+    "pages/timer/timer"
   ],
   "window": {
-    "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#FAF8F5",
     "navigationBarTitleText": "就5分钟",
     "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#FAF8F5",
     "backgroundColor": "#FAF8F5"
   },
   "tabBar": {
-    "color": "#786F64",
+    "color": "#80776D",
     "selectedColor": "#35664E",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       {
-        "pagePath": "pages/index/index",
-        "text": "开始",
-        "iconPath": "assets/icons/home.png",
-        "selectedIconPath": "assets/icons/home-active.png"
-      },
-      {
-        "pagePath": "pages/tasks/tasks",
-        "text": "计划",
+        "pagePath": "pages/schedule/schedule",
+        "text": "日程",
         "iconPath": "assets/icons/calendar.png",
         "selectedIconPath": "assets/icons/calendar-active.png"
       },
       {
-        "pagePath": "pages/study/study",
+        "pagePath": "pages/tasks/tasks",
+        "text": "清单",
+        "iconPath": "assets/icons/tasks.png",
+        "selectedIconPath": "assets/icons/tasks-active.png"
+      },
+      {
+        "pagePath": "pages/study-room/study-room",
         "text": "自修室",
         "iconPath": "assets/icons/study.png",
         "selectedIconPath": "assets/icons/study-active.png"
       },
       {
-        "pagePath": "pages/profile/profile",
-        "text": "我的节奏",
-        "iconPath": "assets/icons/profile.png",
-        "selectedIconPath": "assets/icons/profile-active.png"
+        "pagePath": "pages/me/me",
+        "text": "我",
+        "iconPath": "assets/icons/me.png",
+        "selectedIconPath": "assets/icons/me-active.png"
       }
     ]
   },

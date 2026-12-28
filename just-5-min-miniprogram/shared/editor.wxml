@@ -1,0 +1,116 @@
+<view class="page editor {{leaving?'leaving':'enter'}}">
+  <view class="name-line">
+    <view wx:if="{{editing}}" class="check-hit" bindtap="toggleDone" aria-label="切换完成状态"><view class="check {{completed?'checked':''}}"></view></view>
+    <input class="name-input flex" focus="{{focus}}" value="{{title}}" maxlength="80" data-key="title" bindinput="field"
+      placeholder="{{task?'想做什么？':'日程名称'}}" confirm-type="done" cursor-spacing="36"/>
+  </view>
+
+  <view class="card">
+    <view class="label">标签 <text class="sub">可多选</text></view>
+    <view class="chips tag-choices">
+      <view wx:for="{{tags}}" wx:key="id" class="pill {{item.checked?'picked':''}}" data-id="{{item.id}}" bindtap="tag">
+        <view class="dot" style="background:{{item.color}}"></view>{{item.name}}{{item.checked?' ✓':''}}
+      </view>
+      <view class="pill more-tag" bindtap="manageTags" aria-label="管理标签">＋</view>
+    </view>
+    <view class="between rule tap" data-key="contactsOpen" bindtap="fold">
+      <text class="label">关联的人</text>
+      <view class="flex selected-people">
+        <block wx:for="{{people}}" wx:key="id"><view wx:if="{{item.checked}}" class="face" style="background:{{item.avatarColor}}">{{item.initial}}</view></block>
+        <text class="sub" wx:if="{{!selectedCount}}">可选</text>
+      </view>
+      <text class="caret {{contactsOpen?'open':''}}">›</text>
+    </view>
+    <view class="fold {{contactsOpen?'open':''}}"><view class="fold-body">
+      <view class="chips">
+        <view wx:for="{{people}}" wx:key="id" class="pill {{item.checked?'picked':''}}" bindtap="person" data-id="{{item.id}}">
+          <view class="face" style="background:{{item.avatarColor}}">{{item.initial}}</view>{{item.name}}{{item.checked?' ✓':''}}
+        </view>
+        <view class="pill more-tag" bindtap="managePeople">＋ 联系人</view>
+      </view>
+    </view></view>
+  </view>
+
+  <block wx:if="{{task}}">
+    <view class="card steps">
+      <view class="segment">
+        <view class="segment-item {{!stepsEnabled?'selected':''}}" bindtap="stepMode" data-value="0">不设步骤</view>
+        <view class="segment-item {{stepsEnabled?'selected':''}}" bindtap="stepMode" data-value="1">设置步骤</view>
+      </view>
+      <view class="fold {{stepsEnabled?'open':''}}"><view class="fold-body">
+        <view class="between suggestion-line">
+          <text class="label">步数</text><text class="sub flex">{{source}}</text>
+          <button class="secondary suggest" disabled="{{!ready || loading}}" bindtap="suggest">{{loading?'生成中':'AI 建议'}}</button>
+        </view>
+        <view class="chips counts">
+          <view class="pill {{steps.length===item?'picked':''}}" wx:for="{{stepCounts}}" wx:key="*this" data-value="{{item}}" bindtap="stepCount">{{item}}</view>
+        </view>
+        <view class="line step" wx:for="{{steps}}" wx:key="index">
+          <view class="check-hit" data-index="{{index}}" bindtap="stepDone"><view class="check {{item.done?'checked':''}}"></view></view>
+          <view class="flex step-input">
+            <textarea auto-height value="{{item.text}}" placeholder="第 {{index+1}} 步" data-index="{{index}}" bindinput="stepText" cursor-spacing="120" maxlength="100"/>
+          </view>
+          <view class="icon-btn {{index===0?'off':''}}" bindtap="changeStep" data-index="{{index}}" data-direction="-1" aria-label="上移">↑</view>
+          <view class="icon-btn {{index===steps.length-1?'off':''}}" bindtap="changeStep" data-index="{{index}}" data-direction="1" aria-label="下移">↓</view>
+          <view class="icon-btn" bindtap="changeStep" data-index="{{index}}" data-direction="remove" aria-label="删除步骤">×</view>
+        </view>
+      </view></view>
+    </view>
+  </block>
+  <view class="card" wx:else>
+    <picker mode="date" value="{{date}}" bindchange="field" data-key="date">
+      <view class="between tap"><text class="label">日期</text><text>{{date}} ›</text></view>
+    </picker>
+    <view class="line rule">
+      <picker mode="time" class="flex" value="{{time || '09:00'}}" bindchange="field" data-key="time">
+        <view class="between tap"><text class="label">开始</text><text>{{time || '全天'}} ›</text></view>
+      </picker>
+      <view class="icon-btn" wx:if="{{time}}" bindtap="clearTime" aria-label="改为全天">×</view>
+    </view>
+    <view class="line" wx:if="{{time}}">
+      <picker mode="time" class="flex" value="{{endTime || time}}" start="{{time}}" bindchange="field" data-key="endTime">
+        <view class="between tap"><text class="label">结束</text><text>{{endTime || '可选'}} ›</text></view>
+      </picker>
+      <view class="icon-btn" wx:if="{{endTime}}" bindtap="clearEnd">×</view>
+    </view>
+    <view class="between rule">
+      <text class="label">地点</text>
+      <picker range="{{placeOptions}}" range-key="name" value="{{placeIndex}}" bindchange="pickPlace"><view class="link">选自修室 ›</view></picker>
+    </view>
+    <input class="input" value="{{placeName}}" placeholder="也可手动输入" data-key="placeName" bindinput="field" cursor-spacing="120" maxlength="100"/>
+    <view class="between urgency">
+      <text class="label">紧急度</text>
+      <view class="chips"><view wx:for="{{levels}}" wx:key="key" data-key="{{item.key}}" bindtap="pickUrgency" class="pill {{urgency===item.key?'picked':''}}">{{item.label}}</view></view>
+    </view>
+    <textarea class="rule" placeholder="备注（可选）" value="{{notes}}" data-key="notes" bindinput="field" maxlength="500" auto-height cursor-spacing="120" />
+  </view>
+  <view class="card extra">
+    <view class="between tap" bindtap="fold" data-key="more">
+      <text class="label">更多</text><text class="sub flex truncate">{{linkIndex ? linkOptions[linkIndex].name : task?'日期、启动句、关联日程':'关联事项'}}</text>
+      <text class="caret {{more?'open':''}}">›</text>
+    </view>
+    <view class="fold {{more?'open':''}}"><view class="fold-body">
+      <block wx:if="{{task}}">
+        <view class="line rule">
+          <picker class="flex" mode="date" value="{{date || today}}" bindchange="field" data-key="date">
+            <view class="between tap"><text>安排日期</text><text>{{date || '不指定'}} ›</text></view>
+          </picker>
+          <view class="icon-btn" wx:if="{{date}}" bindtap="clearDate">×</view>
+        </view>
+        <view class="line"><text>如果</text><input class="input flex" value="{{condition}}" data-key="condition" bindinput="field" placeholder="坐到书桌前" cursor-spacing="120"/></view>
+        <view class="line"><text>就先</text><input class="input flex" value="{{action}}" data-key="action" bindinput="field" placeholder="翻开第一页" cursor-spacing="120"/></view>
+      </block>
+      <picker range="{{linkOptions}}" range-key="name" value="{{linkIndex}}" bindchange="pickLink">
+        <view class="between tap rule"><text>关联{{otherTitle}}</text><text class="flex truncate">{{linkOptions[linkIndex].name}}</text><text class="arrow">›</text></view>
+      </picker>
+    </view></view>
+  </view>
+  <view class="actions" wx:if="{{editing}}">
+    <button class="secondary" open-type="share" disabled="{{!ready}}">分享给朋友</button>
+    <button class="danger" bindtap="remove">删除</button>
+  </view>
+  <view class="dock actions">
+    <button class="{{task && !completed?'secondary':'primary'}}" disabled="{{!ready || saving}}" data-mode="save" bindtap="save">{{editing?'保存':task?'加入清单':'加入日程'}}</button>
+    <button wx:if="{{task && !completed}}" class="primary" disabled="{{!ready || saving}}" bindtap="save" data-mode="start">{{stepsEnabled?'开始第一步':'开始 5 分钟'}}</button>
+  </view>
+</view>

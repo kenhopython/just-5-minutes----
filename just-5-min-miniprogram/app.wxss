@@ -1,159 +1,74 @@
-/**
- * 「就5分钟」全局视觉规范
- * 设计语气：轻、暖、不羞辱、无压迫感
- */
 page {
-  background-color: #FAF8F5;
-  color: #2F2A26;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-  font-size: 28rpx;
-  line-height: 1.6;
-  box-sizing: border-box;
-  min-height: 100vh;
+  background:#FAF8F5; color:#302D29; font:28rpx/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  --green:#31674F; --muted:#786F65; --line:#EEEAE3; --mist:#EAF3ED;
 }
-
-view, text, input, textarea, button, scroll-view {
-  box-sizing: border-box;
+view, text, input, textarea, button, scroll-view, picker, image { box-sizing:border-box; }
+.page { padding:20rpx 30rpx calc(90rpx + env(safe-area-inset-bottom)); }
+.card { background:#FFF; border-radius:30rpx; padding:26rpx 30rpx; margin-bottom:22rpx; box-shadow:0 6rpx 28rpx rgba(59,48,30,.04); }
+.line,.between,.actions,.chips,.pill,.segment,.segment-item,.action,.icon-btn,.fab,.check-hit,.face,.link { display:flex; align-items:center; }
+.line,.between,.link,.action,.icon-btn,.check-hit { min-height:88rpx; }
+.between { justify-content:space-between; gap:12rpx; }
+.flex { flex:1; min-width:0; overflow-wrap:anywhere; word-break:break-all; }
+.truncate { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.heading { font-size:34rpx; line-height:1.4; font-weight:650; }
+.label { font-size:28rpx; font-weight:600; }
+.sub { color:#766F66; font-size:24rpx; }
+.arrow { color:#948D84; font-size:40rpx; margin-left:14rpx; line-height:1; flex-shrink:0; }
+.empty { color:#867D74; padding:46rpx 0; text-align:center; font-size:26rpx; }
+button:not([size]),button { margin:0; width:auto; line-height:1.4; padding:0 26rpx; background:transparent; font-size:28rpx; font-weight:600;
+  display:flex; align-items:center; justify-content:center; min-height:88rpx; border-radius:26rpx; }
+button::after { border:none; }
+button.primary,button.btn-primary,.primary,.fab { color:white; background:#31674F; box-shadow:0 8rpx 20rpx rgba(49,103,79,.12); }
+button.secondary,button.btn-secondary,.secondary { color:#34664F; background:#fff; border:2rpx solid #B7CCBD; }
+button[disabled],button.primary[disabled] { color:#AAA69F; background:#EAE8E3; box-shadow:none; }
+button.danger,.danger { color:#AA493F; }
+.actions { gap:16rpx; }
+.actions button { flex:1; padding:0 8rpx; }
+.link,.action { justify-content:center; color:#31674F; min-width:88rpx; font-size:26rpx; font-weight:600; }
+.icon-btn,.check-hit { min-width:88rpx; justify-content:center; flex-shrink:0; }
+.icon-btn { font-size:36rpx; color:#34664F; }
+.icon-btn.off { color:#C5C1BA; }
+.icon-btn .disc { width:62rpx; height:62rpx; border-radius:50%; background:#F2F0EB; display:flex; align-items:center; justify-content:center; }
+.fab { position:fixed; bottom:calc(36rpx + env(safe-area-inset-bottom)); right:34rpx; z-index:9;
+  width:112rpx; height:112rpx; border-radius:50%; font-size:58rpx; justify-content:center; box-shadow:0 10rpx 30rpx rgba(41,83,60,.28); }
+.segment { background:#EEEAE4; border-radius:24rpx; padding:6rpx; }
+.segment-item { min-width:88rpx; min-height:88rpx; flex:1; justify-content:center; color:#756C62; border-radius:20rpx; font-weight:500; }
+.segment-item.selected { color:#2F624B; background:#FFF; box-shadow:0 3rpx 12rpx rgba(52,43,32,.06); font-weight:650; }
+input,textarea { height:88rpx; padding:0; min-width:0; font-size:29rpx; color:#312D29; }
+textarea { width:100%; min-height:134rpx; height:auto; padding:18rpx 0; }
+.input { padding:0 22rpx; background:#F7F6F3; border-radius:20rpx; }
+.chips { flex-wrap:wrap; gap:10rpx 14rpx; }
+.pill { min-width:88rpx; min-height:88rpx; padding:0 24rpx; justify-content:center; background:#F5F3EF; border:2rpx solid transparent;
+  color:#665F58; border-radius:44rpx; font-size:26rpx; gap:10rpx; word-break:break-all; }
+.pill.picked { border-color:#77A48B; background:#ECF5EE; color:#27563E; font-weight:600; }
+.dot { height:16rpx; width:16rpx; border-radius:50%; flex-shrink:0; }
+.face { width:50rpx; height:50rpx; border-radius:50%; justify-content:center; font-size:24rpx; background:#708976; color:#fff; flex-shrink:0; }
+.check { width:40rpx; height:40rpx; border:3rpx solid #BEB9B2; border-radius:50%; position:relative; flex-shrink:0; transition:background 220ms ease-out,border-color 220ms ease-out; }
+.check::after { content:""; position:absolute; left:11rpx; top:4rpx; width:9rpx; height:18rpx; border:solid white; border-width:0 4rpx 4rpx 0;
+  transform:rotate(45deg) scale(0); transition:transform 220ms ease-out; }
+.check.checked { background:#4E795F; border-color:#4E795F; }
+.check.checked::after { transform:rotate(45deg) scale(1); }
+.dock { position:fixed; z-index:7; left:0; right:0; bottom:0; padding:18rpx 30rpx calc(20rpx + env(safe-area-inset-bottom)); background:#FFFEFC; box-shadow:0 -5rpx 28rpx rgba(65,50,34,.05); }
+.fold { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows 240ms ease-out,opacity 220ms ease-out,visibility 240ms; }
+.fold.open { grid-template-rows:1fr; opacity:1; visibility:visible; }
+.fold-body { overflow:hidden; min-height:0; }
+.caret { display:inline-block; font-size:38rpx; transform:rotate(0); transition:transform 220ms ease-out; color:#8D8379; }
+.caret.open { transform:rotate(90deg); }
+.shade { position:fixed; inset:0; top:0; right:0; left:0; bottom:0; background:rgba(34,39,32,.38); z-index:30; display:flex; align-items:flex-end;
+  opacity:0; visibility:hidden; pointer-events:none; transition:opacity 240ms ease-out,visibility 240ms; }
+.sheet { width:100%; background:white; border-radius:36rpx 36rpx 0 0; padding:20rpx 34rpx calc(32rpx + env(safe-area-inset-bottom)); max-height:84vh; overflow-y:auto;
+  transform:translateY(100%); transition:transform 240ms ease-out; }
+.shade.open { visibility:visible; pointer-events:auto; opacity:1; }
+.open .sheet { transform:translateY(0); }
+.tap,button,.pill,.segment-item,.fab,.link,.icon-btn,.check-hit,.sub-link,.state-choice,.smooth-option,.blocker-item { transition:transform 210ms ease-out,opacity 210ms ease-out,background-color 210ms ease-out; }
+.tap:active,button:active,.pill:active,.segment-item:active,.fab:active,.link:active,.icon-btn:active,.check-hit:active,.sub-link:active,.state-choice:active,.smooth-option:active,.blocker-item:active { transform:scale(.97); opacity:.78; }
+.enter { animation:fade-in 240ms ease-out backwards; }
+.launch .enter,.arrive { animation:appear 240ms ease-out backwards; }
+.leaving { animation:depart 220ms ease-out both; pointer-events:none; }
+@keyframes fade-in { from { opacity:0; } to { opacity:1; } }
+@keyframes appear { from { opacity:0; transform:translateY(14rpx); } to { opacity:1; transform:none; } }
+@keyframes depart { to { opacity:0; } }
+@media (prefers-reduced-motion:reduce) {
+  view,button,text,input,picker,view::after,.enter,.arrive,.leaving { transition:none !important; animation:none !important; }
+  .tap:active,button:active,.pill:active,.segment-item:active,.fab:active,.link:active,.icon-btn:active,.check-hit:active,.sub-link:active,.state-choice:active,.smooth-option:active,.blocker-item:active { transform:none !important; }
 }
-
-/* 通用容器 */
-.page-container {
-  padding: 32rpx 36rpx 64rpx;
-}
-
-/* 暖白卡片 */
-.card {
-  background-color: #FFFFFF;
-  border-radius: 28rpx;
-  padding: 32rpx;
-  box-shadow: 0 8rpx 28rpx rgba(47, 42, 38, 0.04);
-  margin-bottom: 24rpx;
-}
-
-.card-soft {
-  background-color: #F4EFE8;
-  border-radius: 24rpx;
-  padding: 24rpx 28rpx;
-}
-
-/* 主按钮 - 鼠尾草绿，温和沉稳 */
-.btn-primary {
-  background: linear-gradient(135deg, #5A8A73 0%, #48745F 100%);
-  color: #FFFFFF;
-  border-radius: 999rpx;
-  height: 92rpx;
-  line-height: 92rpx;
-  font-size: 30rpx;
-  font-weight: 500;
-  text-align: center;
-  border: none;
-  padding: 0 40rpx;
-  box-shadow: 0 10rpx 24rpx rgba(78, 122, 101, 0.22);
-}
-
-.btn-primary::after {
-  border: none;
-}
-
-.btn-primary-hover {
-  opacity: 0.9;
-  transform: scale(0.99);
-}
-
-/* 次按钮 */
-.btn-secondary {
-  background-color: #F2ECE4;
-  color: #5C534A;
-  border-radius: 999rpx;
-  height: 84rpx;
-  line-height: 84rpx;
-  font-size: 28rpx;
-  font-weight: 500;
-  text-align: center;
-  border: none;
-  padding: 0 36rpx;
-}
-
-.btn-secondary::after {
-  border: none;
-}
-
-/* 幽灵按钮 */
-.btn-ghost {
-  background-color: transparent;
-  color: #7A7269;
-  border: 2rpx solid #E5DDD3;
-  border-radius: 999rpx;
-  height: 80rpx;
-  line-height: 76rpx;
-  font-size: 26rpx;
-  text-align: center;
-  padding: 0 32rpx;
-}
-
-.btn-ghost::after {
-  border: none;
-}
-
-/* 三态徽章 */
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 6rpx 18rpx;
-  border-radius: 999rpx;
-  font-size: 22rpx;
-  font-weight: 500;
-}
-
-.status-todo {
-  background-color: #F3EFEA;
-  color: #8A8076;
-}
-
-.status-started {
-  background-color: #FFF3E0;
-  color: #C47A2C;
-}
-
-.status-done {
-  background-color: #E8F3ED;
-  color: #48745F;
-}
-
-/* 辅助文字 */
-.text-muted {
-  color: #8B8278;
-}
-
-.text-subtle {
-  color: #ABA298;
-}
-
-.text-accent {
-  color: #4E7A65;
-}
-
-.text-warm {
-  color: #C47A2C;
-}
-
-.flex-between {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.flex-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-
-page{color:#35312d}
-.card{border-radius:32rpx;box-shadow:0 6rpx 24rpx rgba(67,53,32,.035)}
-button.btn-primary{background:#44745e;border-radius:28rpx;box-shadow:0 6rpx 14rpx rgba(54,91,70,.09);height:100rpx;line-height:100rpx;font-size:31rpx}
-button.btn-primary:not([size]){width:100%;padding:0 20rpx}
-button.btn-secondary{border-radius:28rpx}
-.status-started{background:#e5f2e9;color:#31664c}
-

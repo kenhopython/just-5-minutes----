@@ -10,9 +10,9 @@ const categories = [
 
 // 编号随日程保存，更新地点时保持稳定。未知时段不推断为营业。
 function place(id, name, area, address, latitude, longitude, hours, hint) {
-  const type = hours === 'room' ? 'room' : hours === 'cafe' || hours === 'cuppa' ? 'cafe' : 'library';
-  return { id, name, area, address, latitude, longitude, hours, hint, type,
-    kind: categories.find(c => c.key === type).label };
+  const category = hours === 'room' ? 'room' : hours === 'cafe' || hours === 'cuppa' ? 'cafe' : 'library';
+  return { id, name, area, address, lat: latitude, lng: longitude, hours, hint, category,
+    type: category === 'room' ? '自修室' : '其他', kind: categories.find(c => c.key === category).label };
 }
 
 const places = [

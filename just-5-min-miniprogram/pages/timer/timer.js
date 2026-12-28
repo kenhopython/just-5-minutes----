@@ -6,7 +6,7 @@ const TARGET_SECONDS = 300;
 
 const WHISPERS = [
   '你已经在路上了。',
-  '允许先做个烂的。',
+  '先试一小步。',
   '动起来就是成果。',
   '只管这 5 分钟。',
   '慢一点也没关系。'
@@ -75,8 +75,11 @@ Page({
 
     let firstStepText = '';
     if (task && Array.isArray(task.steps) && task.steps.length > 0) {
-      const undone = task.steps.find((s) => !s.done) || task.steps[0];
+      const undone = task.steps.find((s) => !s.done);
       firstStepText = undone ? undone.text : '';
+    } else if (task && task.ifThen && task.ifThen.action) {
+      const { condition, action } = task.ifThen;
+      firstStepText = (condition ? '如果' + condition + '，就先' : '') + action;
     }
 
     this.setData({
@@ -120,12 +123,12 @@ Page({
     const reached = next >= TARGET_SECONDS;
     const patch = {
       elapsedSeconds: next, formattedTime: this.formatSeconds(next),
-      progressDeg: Math.min(360, Math.round(next * 360 / TARGET_SECONDS)),
+      progressDeg: Math.min(360, next * 360 / TARGET_SECONDS),
       reachedFiveMin: reached
     };
     if (reached && !this.data.reachedFiveMin) {
       wx.vibrateShort({type:'light'});
-      patch.whisperText = '已经陪你做了 5 分钟，想继续就继续吧。';
+      patch.whisperText = '满 5 分钟了，可以继续。';
     }
     this.setData(patch);
   },
@@ -186,7 +189,8 @@ Page({
   },
 
   onOpenWrapUp() {
-    if(this.data.isRunning) this.onPauseTimer();
+    this.wasRunning = this.data.isRunning;
+    if (this.wasRunning) this.onPauseTimer();
     this.clearTimer();
     const mins = Math.max(1, Math.round(this.data.elapsedSeconds / 60));
     this.setData({
@@ -202,7 +206,7 @@ Page({
 
   onCancelWrapUp() {
     this.setData({ showWrapUpModal: false });
-    this.onResumeTimer();
+    if (this.wasRunning) this.onResumeTimer();
   },
 
   onSelectBlocker(e) {
@@ -217,6 +221,13 @@ Page({
       selectedBlocker: key,
       empathyReply: reply
     });
+  },
+
+  onStepTap(e) {
+    const task = storage.toggleTaskStep(this.data.currentTask.id, Number(e.currentTarget.dataset.index));
+    if (!task) return;
+    const next = task.steps.find(step => !step.done);
+    this.setData({ currentTask: task, firstStepText: next ? next.text : '' });
   },
 
   onToggleMarkDone(e) {
@@ -245,7 +256,7 @@ Page({
     this.saved = true;
     if (currentTask) wx.removeStorageSync('just5_resume_'+currentTask.id);
     wx.switchTab({
-      url: blockerKey ? '/pages/profile/profile' : '/pages/tasks/tasks',
+      url: blockerKey ? '/pages/me/me' : '/pages/tasks/tasks',
       success: () => wx.showToast({title:markAsDone?'已完成':'已记下这次开始',icon:'none'})
     });
   }

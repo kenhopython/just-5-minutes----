@@ -44,7 +44,7 @@ function pins(points, scale, chosenId, origin) {
     }
     const marker = {
       id: p.id, longitude: p.longitude, latitude: p.latitude,
-      iconPath: '/assets/study/' + p.type + '.png', width: current ? 34 : 27,
+      iconPath: '/assets/study/' + p.category + '.png', width: current ? 34 : 27,
       height: current ? 42 : 34, zIndex: current ? 3 : 1
     };
     if (current) marker.callout = bubble(p.name, '#275F47');

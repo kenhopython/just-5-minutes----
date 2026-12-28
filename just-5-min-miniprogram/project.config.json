@@ -2,6 +2,9 @@
   "description": "「就5分钟」反拖延微信小程序配置文件",
   "packOptions": {
     "ignore": [
+      { "value": "docs", "type": "folder" },
+      { "value": "tests", "type": "folder" },
+      { "value": "debug.log", "type": "file" },
       {
         "value": ".eslintrc.js",
         "type": "file"

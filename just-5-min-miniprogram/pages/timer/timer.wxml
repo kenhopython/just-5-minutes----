@@ -1,4 +1,4 @@
-<view class="timer-page">
+<view class="timer-page enter">
   <!-- 极简任务头 -->
   <view class="timer-header">
     <view class="current-task-title">
@@ -11,10 +11,11 @@
   <view class="ring-wrapper">
     <view
       class="progress-ring {{reachedFiveMin ? 'ring-glow' : ''}}"
-      style="background: conic-gradient({{reachedFiveMin ? '#C47A2C' : '#5A8A73'}} {{progressDeg}}deg, #EAE3D9 {{progressDeg}}deg);"
     >
+      <view class="half right"><view class="arc" style="transform:rotate({{progressDeg > 180 ? 180 : progressDeg}}deg)"></view></view>
+      <view class="half left"><view class="arc" style="transform:rotate({{progressDeg > 180 ? progressDeg-180 : 0}}deg)"></view></view>
       <view class="ring-inner">
-        <image class="timer-buddy {{isRunning?'breathing':''}}" mode="aspectFit" src="/assets/xiaowu.svg"/><view class="ring-time">{{formattedTime}}</view>
+        <image class="timer-buddy " mode="aspectFit" src="/assets/xiaowu.svg"/><view class="ring-time">{{formattedTime}}</view>
         <view class="ring-sub">
           {{reachedFiveMin ? '已满 5 分钟' : '5 分钟'}}
         </view>
@@ -63,11 +64,16 @@
   </view>
 
   <!-- 卡点归档弹窗 -->
-  <view class="wrap-mask" wx:if="{{showWrapUpModal}}">
+  <view class="wrap-mask {{showWrapUpModal ? 'shown' : ''}}" aria-hidden="{{!showWrapUpModal}}">
     <view class="wrap-sheet">
       <view class="wrap-title">刚才有哪里卡住了吗？</view>
       <view class="wrap-sub">小五陪你做了 {{formattedTime}}</view>
 
+      <view class="steps" wx:if="{{currentTask.steps.length}}">
+        <view class="line tap" wx:for="{{currentTask.steps}}" wx:key="index" data-index="{{index}}" bindtap="onStepTap">
+          <view class="check {{item.done?'checked':''}}"></view><text class="flex">{{item.text}}</text>
+        </view>
+      </view>
       <view class="blocker-grid">
         <view
           class="blocker-item {{selectedBlocker === item.key ? 'blocker-selected' : ''}}"
@@ -82,13 +88,13 @@
         class="smooth-option {{selectedBlocker === 'smooth' ? 'smooth-selected' : ''}}"
         data-key="smooth"
         bindtap="onSelectBlocker"
-      >今天挺顺利的</view>
+      >很顺利</view>
 
       <view class="empathy-box" wx:if="{{empathyReply}}">
         <text>{{empathyReply}}</text>
       </view>
 
-      <view class="state-toggle-row" wx:if="{{currentTask}}">
+      <view class="state-toggle-row" wx:if="{{currentTask && currentTask.status !== 'done'}}">
         <view
           class="state-choice {{!markAsDone ? 'state-choice-active' : ''}}"
           data-done="0"
@@ -98,7 +104,7 @@
           class="state-choice {{markAsDone ? 'state-choice-done' : ''}}"
           data-done="1"
           bindtap="onToggleMarkDone"
-        >整件事完成了</view>
+        >已完成</view>
       </view>
 
       <view class="future-note-wrap">
@@ -112,7 +118,7 @@
       </view>
 
       <view class="wrap-btns">
-        <button class="btn-secondary wrap-btn-side" bindtap="onCancelWrapUp">继续</button>
+        <button class="btn-secondary wrap-btn-side" bindtap="onCancelWrapUp">返回</button>
         <button class="btn-primary wrap-btn-main" bindtap="onConfirmWrapUp">收工</button>
       </view>
     </view>

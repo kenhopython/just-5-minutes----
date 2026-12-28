@@ -1,0 +1,199 @@
+// node tests/run.cjs [path/to/compiled-wxml.js] — no network, no device data.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const root = path.resolve(__dirname,'..');
+const read = name => fs.readFileSync(path.join(root,name),'utf8');
+const config = JSON.parse(read('app.json'));
+const ctx = vm.createContext({window:{}, console});
+if (process.argv[2]) vm.runInContext(fs.readFileSync(process.argv[2],'utf8'),ctx);
+let def, app, last, requests = 0, confirm = true;
+const db = {};
+const ds = dataset => ({currentTarget:{dataset}});
+const field = (key,value) => ({...ds({key}),detail:{value}});
+const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
+global.App = value => app = value;
+global.getApp = () => app;
+global.Page = page => def = page;
+global.getCurrentPages = () => [];
+global.wx = {
+  getStorageSync:key => structuredClone(db[key] ?? ''),
+  setStorageSync:(key,v) => { db[key] = structuredClone(v); },
+  removeStorageSync:key => delete db[key],
+  nextTick:fn=>fn(), pageScrollTo(){}, showToast(){}, vibrateShort(){}, setNavigationBarTitle(){},
+  getWindowInfo:()=>({windowWidth:375,windowHeight:700}),
+  getMenuButtonBoundingClientRect:()=>({bottom:84,right:360}),
+  navigateTo:o=>{last=o.url;}, switchTab:o=>{last=o.url;if(o.success)o.success();},
+  showModal:o=>o.success && o.success({confirm}),
+  request:o=>{requests++;o.fail({});}
+};
+function page(name, params={}) {
+  const route = 'pages/'+name+'/'+name;
+  const file = path.resolve(root,route+'.js');
+  delete require.cache[file];
+  require(file);
+  const p = {...def, data:structuredClone(def.data),setData(patch,cb){Object.assign(this.data,patch);if(cb)cb();},
+    createSelectorQuery(){return {select(){return this;},boundingClientRect(){return this;},selectViewport(){return this;},scrollOffset(){return this;},exec(){}};},
+    render(){
+      if (!process.argv[2]) return '';
+      const data = vm.runInContext('('+JSON.stringify(this.data)+')',ctx);
+      return JSON.stringify(ctx.$gwx('./'+route+'.wxml')(data));
+    }};
+  const xml = read(route+'.wxml').replace(/<include src="\.\.\/\.\.\/(.+?)"\s*\/>/g,(_,f)=>read(f));
+  for(const m of xml.matchAll(/(?:bind|catch):?[a-z]+="(\w+)"/g)) assert.equal(typeof p[m[1]],'function',name+' '+m[1]);
+  if (p.onLoad) p.onLoad(params);
+  if (p.onShow) p.onShow();
+  if (p.onReady) p.onReady();
+  p.render();
+  return p;
+}
+async function run() {
+  assert.equal(config.pages[0],'pages/launch/launch');
+  assert.deepEqual(config.tabBar.list.map(i=>i.text),['日程','清单','自修室','我']);
+  for (const tab of config.tabBar.list) {
+    assert.ok(config.pages.includes(tab.pagePath));
+    for (const icon of [tab.iconPath,tab.selectedIconPath]) {
+      const img = fs.readFileSync(path.join(root,icon));
+      assert.equal(img.readUInt32BE(16),81);assert.equal(img.readUInt32BE(20),81);
+    }
+  }
+  const storage = require('../utils/storage');
+  const breakdown = require('../utils/breakdown');
+  const firebase = require('../utils/firebase');
+  const today = storage.getTodayStr();
+  db.just5_tasks = [{ id:'old', title:'旧事项', category:'背诵', steps:['翻开书'], status:'todo' }];
+  db.just5_schedules = [
+    {id:'one',title:'旧日程',date:today,tagKey:'exam'},
+    {id:'two',title:'自修 @ 旧馆',date:today,tagKey:'review',study:{start:780,end:805,topic:'学习',placeId:13}},
+    {id:'three',title:'背词',date:today,tagKey:'custom',tagLabel:'背诵'}];
+  require('../app');app.onLaunch();
+  const oldId=storage.getTasks()[0].tagIds[0];
+  assert.equal(storage.getScheduleById('three').tagIds[0],oldId);
+  assert.equal(storage.getScheduleById('two').time,'13:00');
+  assert.equal(storage.getScheduleById('two').placeName,'氹仔图书馆');
+  const snapshot=structuredClone(db);
+  storage.initStorage();assert.deepEqual(db,snapshot);
+  const tags=page('tag-manage');
+  tags.open(ds({id:oldId}));tags.typeName({detail:{value:'阅读'}});tags.pick(ds({color:'#AABBCC'}));tags.save();
+  assert.equal(storage.getTags().find(t=>t.id===oldId).name,'阅读');
+  tags.open(ds({id:oldId}));tags.remove();await pause(255);
+  assert.deepEqual(storage.getTaskById('old').tagIds,[]);
+  assert.deepEqual(storage.getScheduleById('three').tagIds,[]);
+  storage.initStorage();assert.ok(!storage.getTags().find(t=>t.id===oldId));
+  const contacts=page('contacts');contacts.open(ds({}));contacts.typeName({detail:{value:'朋友'}});contacts.save();
+  const cid=storage.getContacts()[0].id;
+  const launch=page('launch');
+  launch.input({detail:{value:'  '}});assert.equal(launch.data.ready,false);
+  const title='写报告 & 阅读 50%';
+  launch.input({detail:{value:title}});
+  const routeBeforeResume=last;
+  launch.onShow();
+  assert.equal(last,routeBeforeResume);
+  assert.equal(launch.data.title,title);
+  launch.next();
+  assert.ok(last.endsWith(encodeURIComponent(title)));
+  const edit=page('task-edit',{title:encodeURIComponent(title)});
+  assert.equal(edit.data.title,title);assert.equal(edit.data.stepsEnabled,false);
+  edit.tag(ds({id:'review'}));edit.tag(ds({id:'exam'}));edit.person(ds({id:cid}));
+  edit.stepMode(ds({value:'1'}));edit.stepCount(ds({value:5}));
+  edit.stepText({ ...ds({index:0}),detail:{value:'先写一句'} });
+  edit.changeStep(ds({index:0,direction:'1'}));
+  assert.equal(edit.data.steps[1].text,'先写一句');
+  edit.changeStep(ds({index:0,direction:'remove'}));assert.equal(edit.data.steps.length,4);
+  assert.equal(requests,0);
+  await edit.suggest();await pause(5);assert.equal(edit.data.steps.length,3);
+  assert.ok(edit.data.source.includes('本地'));
+  edit.pickLink({detail:{value:'1'}});edit.render();edit.save(ds({mode:'save'}));
+  assert.equal(last,'/pages/tasks/tasks');
+  const task=storage.getTasks()[0];
+  assert.equal(storage.getScheduleById('one').linkedTaskId,task.id);
+  assert.equal(task.tagIds.length,2);assert.equal(task.contactIds[0],cid);
+  assert.ok(!edit.onShareAppMessage().path.includes(cid));
+  launch.onHide();launch.onShow();assert.ok(launch.data.hidden);
+  await pause(310);assert.equal(last,'/pages/schedule/schedule');
+  const tasks=page('tasks');assert.equal(tasks.data.isCalendar,false);
+  assert.equal(tasks.data.groups.filter(g=>g.rows.some(r=>r.id===task.id)).length,2);
+  if(process.argv[2])assert.ok(tasks.render().includes(title));
+  tasks.changeView(ds({mode:'日历'}));assert.equal(tasks.data.grid.length,42);
+  assert.ok(tasks.data.current.some(t=>t.id===task.id));assert.ok(tasks.data.related.length);tasks.render();
+  tasks.check(ds({id:task.id}));await pause(245);
+  assert.equal(storage.getTaskById(task.id).status,'done');
+  assert.ok(!storage.getScheduleById('one').done);
+  storage.toggleEntry('tasks',task.id);
+  const schedule=page('schedule');
+  assert.ok(schedule.data.related.length);assert.ok(schedule.data.reminders.length);
+  schedule.dismiss(ds({id:'one'}));assert.equal(schedule.data.reminders.length,0);
+  schedule.changeView(ds({mode:'清单'}));schedule.render();
+  assert.ok(schedule.data.groups.find(g=>g.name==='今天'));
+  schedule.openEntry(ds({kind:'schedules',id:'one'}));assert.ok(last.includes('schedule-edit'));
+  const details=page('schedule-edit',{id:'one'});
+  details.field(field('title','数学测验'));details.person(ds({id:cid}));details.save(ds({mode:'save'}));
+  const shared=page('schedule-edit',{shared:'1',id:'one',title:'分享的草稿',date:'2026-02-31',time:'88:00',placeId:'1'});
+  assert.equal(shared.itemId,'');
+  assert.equal(shared.data.date,today);assert.equal(shared.data.time,'');
+  assert.equal(shared.data.placeId,'');assert.deepEqual(shared.contactIds,[]);
+  contacts.open(ds({id:cid}));contacts.remove();await pause(240);
+  assert.equal(storage.getTaskById(task.id).contactIds.length,0);
+  assert.equal(storage.getScheduleById('one').contactIds.length,0);
+  schedule.practice(ds({id:'one'}));assert.equal(app.globalData.taskId,task.id);
+  assert.equal(last,'/pages/timer/timer');
+  let timer=page('timer');
+  try {
+    timer.since-=64000;timer.tick();timer.onPauseTimer();timer.onUnload();
+    timer=page('timer');assert.ok(timer.data.elapsedSeconds>=64);assert.equal(storage.getStats().todayStartCount,1);
+    timer.onOpenWrapUp();timer.onStepTap(ds({index:0}));timer.onSelectBlocker(ds({key:'too_hard'}));
+    timer.onToggleMarkDone(ds({done:'1'}));timer.render();timer.onConfirmWrapUp();
+    assert.equal(storage.getStats().todayFocusMinutes,1);assert.equal(storage.getTaskById(task.id).status,'done');
+    assert.equal(last,'/pages/me/me');
+  } finally { timer.onUnload(); }
+  const countBefore=storage.getTasks().length;
+  const completedAt=storage.getTaskById(task.id).completedAt;
+  schedule.practice(ds({id:'one'}));
+  assert.equal(app.globalData.taskId,task.id);
+  assert.equal(storage.getTasks().length,countBefore);
+  const practice=page('timer');
+  try {
+    assert.equal(storage.getTaskById(task.id).status,'done');
+    assert.equal(storage.getTaskById(task.id).completedAt,completedAt);
+  } finally { practice.onUnload(); }
+  storage.writeEntry('tasks',{id:task.id},true);
+  assert.equal(storage.getScheduleById('one').linkedTaskId,'');
+  const room=page('study-room');
+  assert.equal(room.data.rows.length,19);assert.ok(room.data.markers.length);
+  room.onMarker({detail:{markerId:room.data.markers[0].id}});assert.ok(room.data.scale>=13);
+  room.onCategory(ds({key:'room'}));assert.equal(room.data.rows.length,2);
+  room.resetMap();room.onMarker({detail:{markerId:13}});
+  assert.equal(room.data.related.length,1);
+  room.change({currentTarget:{dataset:{field:'date'}},detail:{value:storage.addDaysYMD(new Date(),1)}});
+  room.setData({time:'16:30'});room.next();assert.ok(last.includes('placeId=13'));
+  const se=page('schedule-edit',{date:room.data.date,time:'16%3A30',title:encodeURIComponent('自修'),placeId:'13'});
+  assert.ok(se.tagIds.includes('study'));assert.equal(se.data.placeName,'氹仔图书馆');assert.equal(se.data.time,'16:30');
+  se.save(ds({mode:'save'}));room.onShow();assert.equal(room.data.related.length,2);
+  assert.equal(requests,0);
+  const me=page('me');me.reset(ds({mode:'demo'}));me.expand();me.render();
+  await me.analyze();assert.equal(me.data.report.source,'本地分析');
+  assert.ok(me.data.board.venues.length);assert.ok(me.data.board.people.length);
+  assert.ok(me.data.report.lines.every(l=>l.length<=40));me.render();
+  breakdown.AI_CONFIG.enabled=true;breakdown.AI_CONFIG.analysisEndpoint='https://example.invalid';
+  await me.analyze();assert.equal(requests,1);assert.equal(me.data.report.source,'本地分析');
+  me.remind({detail:{value:false}});schedule.onShow();assert.equal(schedule.data.reminders.length,0);
+  const cache={};
+  firebase.isEnabled=()=>true;
+  firebase.pullAll=async()=>structuredClone(cache);
+  firebase.pushNode=async(key,value)=>{cache[key]=structuredClone(value);return {synced:true};};
+  assert.ok(await storage.syncFromFirebase());
+  for(const k of ['tasks','schedules','contacts','settings','tags','places','profile','stats'])assert.ok(cache[k]);
+  const snapshotBeforeWrite=structuredClone(cache);
+  storage.updateSettings({nickname:'本机更新'});
+  firebase.pullAll=async()=>{await pause(10);return snapshotBeforeWrite;};
+  assert.ok(await storage.syncFromFirebase());
+  assert.equal(storage.getSettings().nickname,'本机更新');
+  firebase.pullAll=async()=>structuredClone(cache);
+  storage.saveCollection('tags',[]);assert.ok(await storage.syncFromFirebase());
+  assert.equal(storage.getTags().length,0);
+  me.reset(ds({mode:'clear'}));assert.equal(storage.getContacts().length,0);
+  assert.equal(storage.getTasks().length,0);assert.equal(storage.getPlaces().length,19);
+  console.log('PASS v2 migration / CRUD / sharing / two views / alerts / timer / map / dashboard / sync mocks');
+}
+run().catch(e=>{console.error(e.stack);process.exitCode=1;});

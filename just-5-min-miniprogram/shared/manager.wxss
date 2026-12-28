@@ -1,0 +1,8 @@
+.manager { padding-bottom:calc(180rpx + env(safe-area-inset-bottom)); }
+.manager .card { margin-top:22rpx; padding:10rpx 20rpx 10rpx 30rpx; }
+.each { padding:10rpx 0; }
+.each + .each { border-top:1rpx solid #ECEAE5; }
+.each .face { margin-right:22rpx; }
+.each .arrow { margin-right:22rpx; }
+.colors { display:grid; grid-template-columns:repeat(5,1fr); margin:28rpx 0; }
+.colors .face { width:66rpx; height:66rpx; font-size:35rpx; }

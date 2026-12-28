@@ -12,6 +12,7 @@
  *   /users/{uid}/tasks.json       三态任务清单
  *   /users/{uid}/stats.json       启动与专注统计
  *   /users/{uid}/profile.json     四类卡点画像与留言
+ *   同级节点 tags、contacts、places、settings
  */
 
 // 本机模式。仅在完成身份验证和数据库权限配置后启用。
@@ -35,7 +36,7 @@ function getUserId() {
     }
     return uid;
   } catch (e) {
-    return 'u_default';
+    throw new Error('无法读取本机用户标识');
   }
 }
 
@@ -59,7 +60,7 @@ function buildUrl(node) {
 
 /**
  * 写入指定节点到 Firebase（离线/未配置时静默跳过，不阻塞本地体验）
- * @param {'schedules'|'tasks'|'stats'|'profile'} node
+ * @param {'schedules'|'tasks'|'stats'|'profile'|'tags'|'contacts'|'places'|'settings'} node
  * @param {any} data
  */
 function pushNode(node, data) {
@@ -102,8 +103,8 @@ function pullAll() {
       method: 'GET',
       timeout: 6000,
       success(res) {
-        if (res.statusCode >= 200 && res.statusCode < 300 && res.data && typeof res.data === 'object') {
-          resolve(res.data);
+        if (res.statusCode >= 200 && res.statusCode < 300 && (res.data === null || typeof res.data === 'object')) {
+          resolve(res.data || {});
         } else {
           resolve(null);
         }

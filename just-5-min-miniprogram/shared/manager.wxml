@@ -1,0 +1,30 @@
+<view class="page manager enter">
+  <view class="sub">{{people?'仅用于记录一起学习的人':'日程和事项共用，点名称可编辑'}}</view>
+  <view wx:if="{{!rows.length}}" class="empty">点 ＋ 添加{{label}}</view>
+  <view class="card" wx:else>
+    <view wx:for="{{rows}}" wx:key="id" class="line each {{item.id===deleting?'leaving':item.id===flash?'arrive':''}}">
+      <view class="flex line tap" data-id="{{item.id}}" bindtap="open">
+        <view class="face" style="background:{{item.tint}}">{{people?item.initial:''}}</view>
+        <text class="flex">{{item.name}}</text><text class="arrow">›</text>
+      </view>
+      <view class="icon-btn {{index===0?'off':''}}" bindtap="move" data-index="{{index}}" data-step="-1" aria-label="上移">↑</view>
+      <view class="icon-btn {{index===rows.length-1?'off':''}}" bindtap="move" data-index="{{index}}" data-step="1" aria-label="下移">↓</view>
+    </view>
+  </view>
+  <view class="fab" wx:if="{{!visible}}" bindtap="open" aria-label="新增{{label}}">＋</view>
+  <view class="shade {{visible?'open':''}}" bindtap="close" aria-hidden="{{!visible}}">
+    <view class="sheet" catchtap="noop">
+      <view class="between"><text class="heading">{{itemId?'编辑':'新增'}}{{label}}</text><view class="icon-btn" bindtap="close">×</view></view>
+      <input value="{{value}}" focus="{{focus}}" class="input" maxlength="16" placeholder="{{label}}名称" bindinput="typeName" bindconfirm="save" cursor-spacing="50"/>
+      <view class="colors">
+        <view wx:for="{{palette}}" wx:key="*this" class="icon-btn" data-color="{{item}}" bindtap="pick">
+          <view class="face" style="background:{{item}}">{{color===item?'✓':''}}</view>
+        </view>
+      </view>
+      <view class="actions">
+        <button class="danger" bindtap="remove" wx:if="{{itemId}}">删除</button>
+        <button class="primary" bindtap="save" disabled="{{!ready}}">保存</button>
+      </view>
+    </view>
+  </view>
+</view>
