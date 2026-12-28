@@ -19,6 +19,10 @@
 .offline { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; }
 .atlas,.local-pin,.cluster,.pin-label,.pin-symbol,.attribution { position:absolute; }
 .atlas { pointer-events:none; }
+.shop-label { display:flex; align-items:center; position:absolute; height:22px; font-size:11px; color:#754925; font-weight:600; text-shadow:0 1px 2px white; }
+.shop-left { flex-direction:row-reverse; }
+.shop-dot { flex:none; width:9px; height:9px; margin:0 2px; border-radius:50%; border:1.5px solid white; background:#ae672b; box-sizing:border-box; }
+.shop-label text { background:rgba(255,253,248,.91); padding:0 3px; line-height:17px; border-radius:5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .local-pin { width:44px; height:44px; margin:-22px; }
 .picked-pin { z-index:1; }
 .pin-symbol { width:26px; height:32px; left:9px; bottom:22px; }
@@ -42,6 +46,13 @@
 .map-line, .list-head { justify-content: space-between; }
 .map-line { font-size: 23rpx; margin: 0 6rpx; color: #736d66; }
 .origin-mark { border: 4rpx solid #4774a7; border-radius: 50%; width: 20rpx; height: 20rpx; margin-right: 12rpx; }
+.locate { font-weight:600; font-size:26rpx; color:#315c8a; padding:20rpx 0; }
+.near-caption { margin:0 6rpx 18rpx; font-size:23rpx; color:#6c665f; }
+.nearest { display:flex; margin-bottom:18rpx; }
+.nearest-item { flex:1; background:white; padding:13rpx 0; text-align:center; font-size:23rpx; border-radius:22rpx; color:#59554d; }
+.nearest-item + .nearest-item { margin-left:12rpx; }
+.near-distance { margin-top:4rpx; font-weight:700; font-size:27rpx; color:#2f634c; }
+.closest { background:#e4efe8; box-shadow:inset 0 0 0 2rpx #70a085; color:#2f634c; }
 .link { font-weight: 600; color: #31664f; padding: 20rpx 0 20rpx 14rpx; }
 .feature, .place-list { background: #fff; overflow: hidden; border-radius: 30rpx; box-shadow: 0 6rpx 24rpx rgba(47,42,38,.04); }
 .feature { padding: 30rpx 30rpx 0; }

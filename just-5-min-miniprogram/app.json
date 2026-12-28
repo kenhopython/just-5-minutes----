@@ -1,4 +1,10 @@
 {
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于按直线距离查找附近的自修室、图书馆和咖啡厅"
+    }
+  },
+  "requiredPrivateInfos": ["getLocation"],
   "pages": [
     "pages/launch/launch",
     "pages/schedule/schedule",
