@@ -30,7 +30,7 @@
 
 **Firebase 和 AI 均默认关闭，用户配置留空。** 生产环境请通过受控服务提供凭证，配置用户认证、数据库访问权限及微信 request 合法域名，避免把长期密钥打包到小程序。
 
-- `utils/firebase.js` 的 `FIREBASE_CONFIG` 预留 `databaseURL` 与 `authToken`。启用后以设备标识访问 `/users/{uid}`。本机先写，再按节点排队推送。冷启动和「我 → 手动同步」时先拉取，待上传的本地节点优先，失败项留待重试。同步按整个集合覆盖，同一设备标识不提供多人并发合并。空集合用 `{emptyList: true}` 表示。
+- `utils/firebase.js` 的 `FIREBASE_CONFIG` 预留 `databaseURL` 与 `authToken`。启用后以设备标识访问 `/users/{uid}`。本机先写，再按节点排队推送。冷启动时自动拉取，待上传的本地节点优先，失败项留待重试。同步按整个集合覆盖，同一设备标识不提供多人并发合并。空集合用 `{emptyList: true}` 表示。
 - `utils/breakdown.js` 的 `AI_CONFIG` 控制拆步和分析。启用后 `endpoint` 接收 POST 的 `task` 和 `instruction`，返回 `{steps: string[]}`。未配置或请求失败时使用本地模板。
 - `analysisEndpoint` 接收汇总数据，返回 `{lines: string[], advice: string}`，结论 3–4 条，每项最多 40 字。未配置、不可用或返回格式不合要求时标记「本地分析」。`tipsEndpoint` 可选，GET 返回 `[{title, text}]`，默认使用静态小贴士。
 

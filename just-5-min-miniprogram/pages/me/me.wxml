@@ -65,10 +65,6 @@
       <view>通知提醒<view class="sub">在日程页提示测验和作业</view></view>
       <switch color="#407458" checked="{{settings.reminders}}" bindchange="remind"/>
     </label>
-    <view class="between tap" bindtap="sync">
-      <view>Firebase 同步<view class="sub">{{connected?'云端已启用':'仅保存在本机'}}</view></view>
-      <text class="link">{{syncing?'同步中':connected?'手动同步':'未配置'}} ›</text>
-    </view>
     <view class="between tap" bindtap="show" data-name="data">演示与清空<text class="arrow">›</text></view>
   </view>
   <view class="section">资讯</view>

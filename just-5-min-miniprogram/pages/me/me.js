@@ -6,14 +6,14 @@ const { AI_CONFIG } = require('../../utils/breakdown');
 
 Page({
   data: {
-    settings:{}, board:{ stats:{} }, profile:{}, sheet:'', loading:false, syncing:false,
+    settings:{}, board:{ stats:{} }, profile:{}, sheet:'', loading:false,
     avatar:'小五', nickname:'', avatars:['小五','🌱','☀️','🐈','🌙'], tips:insights.tips,
-    report:{ lines:[] }, expanded:false, tipIndex:-1, connected:false, focus:false
+    report:{ lines:[] }, expanded:false, tipIndex:-1, focus:false
   },
   onShow() { this.refreshFromStorage(); },
   refreshFromStorage() {
     this.setData({ settings:store.getSettings(), profile:store.getProfile(), board:insights.dashboard(),
-      connected:firebase.isEnabled(), useAI:!!(AI_CONFIG.enabled && AI_CONFIG.analysisEndpoint) });
+      useAI:!!(AI_CONFIG.enabled && AI_CONFIG.analysisEndpoint) });
   },
   show(e) {
     const sheet = e.currentTarget.dataset.name;
@@ -51,18 +51,9 @@ Page({
     store.updateSettings({ reminders:e.detail.value, hiddenReminders:[] });
     this.refreshFromStorage();
   },
-  async sync() {
-    if (this.data.syncing) return;
-    if (!firebase.isEnabled()) return ui.toast('未配置 Firebase，数据保存在本机');
-    this.setData({ syncing:true });
-    const ok = await store.syncFromFirebase();
-    this.setData({ syncing:false });
-    this.refreshFromStorage();
-    ui.toast(ok ? '同步完成' : '未同步，请稍后重试');
-  },
   reset(e) {
     const demo = e.currentTarget.dataset.mode === 'demo';
-    const scope = this.data.connected ? '本机和云端' : '本机';
+    const scope = firebase.isEnabled() ? '本机和云端' : '本机';
     ui.confirm(demo ? '载入演示数据？' : '清空数据？',
       '这会' + (demo ? '替换' : '清除') + scope + '的记录、联系人和个人设置，无法撤销。',
       demo ? '替换' : '清空', () => {
