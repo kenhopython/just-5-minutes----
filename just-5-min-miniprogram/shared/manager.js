@@ -9,6 +9,7 @@ module.exports = function manager(page) {
   return {
     data: { people, label, palette, rows:[], visible:false, value:'', color:palette[0],
       itemId:'', flash:'', deleting:'', focus:false, ready:false },
+    onLoad(options={}) { this.fromEditor = options.fromEditor === '1'; },
     onShow() { this.refreshFromStorage(); },
     refreshFromStorage() {
       const list = people ? store.getContacts() : store.getTags();
@@ -49,6 +50,11 @@ module.exports = function manager(page) {
       else list.push(item);
       store.saveCollection(node,list);
       this.close();
+      if (index < 0 && this.fromEditor) {
+        this.getOpenerEventChannel().emit('created',{id:item.id});
+        wx.navigateBack();
+        return;
+      }
       this.setData({ flash:item.id });
       this.refreshFromStorage();
       if (index < 0) wx.pageScrollTo({ selector:'.arrive', duration:220 });

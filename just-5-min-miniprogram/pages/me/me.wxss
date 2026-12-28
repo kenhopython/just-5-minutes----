@@ -5,6 +5,13 @@
 .insight .heading { font-size:42rpx; color:#244D3C; }
 .insight .sub { color:#486654; margin:4rpx 0 26rpx; }
 .insight button { width:230rpx; }
+.highlights { display:grid; grid-template-columns:1fr 1fr; gap:16rpx; margin:22rpx 0 6rpx; }
+.highlights>view { background:#F4F6F2; border-radius:20rpx; padding:20rpx; }
+.highlight { font-size:27rpx; color:#355B46; font-weight:600; margin-top:8rpx; word-break:break-all; }
+.motif view { transform-origin:bottom; animation:grow 280ms ease-out backwards; }
+.motif view:nth-child(2) { animation-delay:60ms; }
+.motif view:nth-child(3) { animation-delay:120ms; }
+@keyframes grow { from { transform:scaleY(.3); opacity:.3; } to { transform:scaleY(1); opacity:1; } }
 .motif { position:absolute; right:45rpx; bottom:40rpx; display:flex; gap:14rpx; align-items:flex-end; transform:rotate(12deg); }
 .motif view { height:68rpx; width:34rpx; border-radius:22rpx; background:#C2D7B6; }
 .motif view:nth-child(2) { height:110rpx; background:#9EBFA5; }

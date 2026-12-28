@@ -9,8 +9,8 @@
   </view>
   <view class="card insight">
     <view class="heading">AI 分析</view>
-    <view class="sub">看看你在什么时候更容易开始</view>
-    <button class="primary" bindtap="analyze">开始分析</button>
+    <view class="sub">{{useAI?'看看自己的学习习惯':'当前使用本地分析'}}</view>
+    <button class="primary" bindtap="analyze" loading="{{loading}}" disabled="{{loading}}">{{loading?'分析中':'开始分析'}}</button>
     <view class="motif"><view></view><view></view><view></view></view>
   </view>
   <view class="section">学习看板</view>
@@ -21,6 +21,10 @@
       <view><view class="number">{{board.stats.todayFocusMinutes}}</view>今日分钟</view>
       <view><view class="number">{{board.stats.focusMinutes}}</view>累计分钟</view>
     </view>
+    <view class="highlights">
+      <view><view class="sub">常去自修地点</view><view class="highlight">{{board.venues[0].name || '暂无记录'}}</view></view>
+      <view><view class="sub">常安排的复习时段</view><view class="highlight">{{board.peak || '暂无记录'}}</view></view>
+    </view>
     <view class="line title">常见卡点</view>
     <view class="stat" wx:for="{{board.blockers}}" wx:key="id">
       <text class="stat-label">{{item.name}}</text>
@@ -28,7 +32,7 @@
       <text>{{item.count}} 次</text>
     </view>
     <view class="between tap rule" bindtap="expand">
-      <text class="label">地点、时段和标签</text><text class="caret {{expanded?'open':''}}">›</text>
+      <text class="label">{{expanded?'收起详细统计':'查看详细统计'}}</text><text class="caret {{expanded?'open':''}}">›</text>
     </view>
     <view class="fold {{expanded?'open':''}}"><view class="fold-body">
       <text class="title">常选自修地点</text>

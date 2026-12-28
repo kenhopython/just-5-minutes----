@@ -83,6 +83,9 @@ async function run() {
   storage.initStorage();assert.ok(!storage.getTags().find(t=>t.id===oldId));
   const contacts=page('contacts');contacts.open(ds({}));contacts.typeName({detail:{value:'朋友'}});contacts.save();
   const cid=storage.getContacts()[0].id;
+  const originalSuggest=breakdown.breakDownWithAI;
+  let suggestions=0;
+  breakdown.breakDownWithAI=(...args)=>{suggestions++;return originalSuggest(...args);};
   const launch=page('launch');
   launch.input({detail:{value:'  '}});assert.equal(launch.data.ready,false);
   const title='写报告 & 阅读 50%';
@@ -95,6 +98,10 @@ async function run() {
   assert.ok(last.endsWith(encodeURIComponent(title)));
   const edit=page('task-edit',{title:encodeURIComponent(title)});
   assert.equal(edit.data.title,title);assert.equal(edit.data.stepsEnabled,false);
+  assert.equal(edit.data.focus,false);
+  assert.equal(page('task-edit').data.focus,true);
+  edit.fold(ds({key:'tagsOpen'}));assert.equal(edit.data.tagsOpen,true);
+  edit.fold(ds({key:'contactsOpen'}));assert.ok(edit.data.contactsOpen && !edit.data.tagsOpen);
   edit.tag(ds({id:'review'}));edit.tag(ds({id:'exam'}));edit.person(ds({id:cid}));
   edit.stepMode(ds({value:'1'}));edit.stepCount(ds({value:5}));
   edit.stepText({ ...ds({index:0}),detail:{value:'先写一句'} });
@@ -102,8 +109,16 @@ async function run() {
   assert.equal(edit.data.steps[1].text,'先写一句');
   edit.changeStep(ds({index:0,direction:'remove'}));assert.equal(edit.data.steps.length,4);
   assert.equal(requests,0);
-  await edit.suggest();await pause(5);assert.equal(edit.data.steps.length,3);
+  assert.equal(suggestions,0);
+  const beforePartialSave=storage.getTasks().length;
+  edit.save(ds({mode:'start'}));assert.equal(storage.getTasks().length,beforePartialSave);
+  assert.equal(edit.data.missingStep,1);
+  await edit.suggest();await pause(5);assert.equal(edit.data.steps.length,4);
   assert.ok(edit.data.source.includes('本地'));
+  assert.equal(edit.data.steps[0].text,'先写一句');
+  assert.equal(suggestions,1);
+  for(let n=1;n<=5;n++)assert.equal((await originalSuggest('温习功课',n)).steps.length,n);
+  breakdown.breakDownWithAI=originalSuggest;
   edit.pickLink({detail:{value:'1'}});edit.render();edit.save(ds({mode:'save'}));
   assert.equal(last,'/pages/tasks/tasks');
   const task=storage.getTasks()[0];
@@ -128,6 +143,8 @@ async function run() {
   assert.ok(schedule.data.groups.find(g=>g.name==='今天'));
   schedule.openEntry(ds({kind:'schedules',id:'one'}));assert.ok(last.includes('schedule-edit'));
   const details=page('schedule-edit',{id:'one'});
+  assert.equal(details.data.focus,false);assert.equal(details.data.tagCount,1);
+  assert.ok(schedule.data.groups.find(g=>g.name==='今天').rows.length);
   details.field(field('title','数学测验'));details.person(ds({id:cid}));details.save(ds({mode:'save'}));
   const shared=page('schedule-edit',{shared:'1',id:'one',title:'分享的草稿',date:'2026-02-31',time:'88:00',placeId:'1'});
   assert.equal(shared.itemId,'');
@@ -164,11 +181,18 @@ async function run() {
   const local=require('../pages/study-room/local-map');
   assert.equal(room.data.online,false);
   assert.equal(room.data.localPins.length,3);
+  assert.equal(room.data.chart.tiles.length,0);
+  for(let x=0;x<7;x++)for(let y=0;y<10;y++){
+    const tile=fs.readFileSync(path.join(root,'assets/study/detail/'+x+'-'+y+'.png'));
+    assert.equal(tile.readUInt32BE(16),1400);assert.equal(tile.readUInt32BE(20),1360);
+  }
   const atlas=fs.readFileSync(path.join(root,'assets/study/macau.png'));
   assert.equal(atlas.readUInt32BE(16),2450);
   assert.equal(atlas.readUInt32BE(20),3400);
   for(const p of storage.getPlaces()){
     const frame=local.viewport(350,265,{latitude:p.lat,longitude:p.lng,scale:16});
+    assert.ok(frame.tiles.length>=1 && frame.tiles.length<=4);
+    assert.ok(frame.tiles.every(tile=>tile.x<frame.width && tile.y<frame.height && tile.x+tile.w>=0 && tile.y+tile.h>=0));
     const [dot]=local.project(frame,[{latitude:p.lat,longitude:p.lng,id:p.id}]);
     const location=local.coordinate(frame,dot.x,dot.y);
     assert.ok(Math.abs(location.latitude-p.lat)<1e-7 && Math.abs(location.longitude-p.lng)<1e-7);
@@ -200,6 +224,7 @@ async function run() {
   assert.equal(requests,0);
   const me=page('me');me.reset(ds({mode:'demo'}));me.expand();me.render();
   await me.analyze();assert.equal(me.data.report.source,'本地分析');
+  assert.ok(me.data.board.peak);
   assert.ok(me.data.board.venues.length);assert.ok(me.data.board.people.length);
   assert.ok(me.data.report.lines.every(l=>l.length<=40));me.render();
   breakdown.AI_CONFIG.enabled=true;breakdown.AI_CONFIG.analysisEndpoint='https://example.invalid';

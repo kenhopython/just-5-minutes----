@@ -2,8 +2,8 @@
   <view class="close tap" style="top:{{top}}px; right:{{right}}px" bindtap="leave" aria-role="button" aria-label="跳过，进入日程">×</view>
   <view class="question enter"><view>现在哪件事，</view><view>一想到就烦？</view></view>
   <view class="entry enter">
-    <input class="name" focus="{{true}}" maxlength="80" value="{{title}}" bindinput="input" bindconfirm="next"
+    <input class="name {{ready?'filled':''}}" focus="{{true}}" maxlength="80" value="{{title}}" bindinput="input" bindconfirm="next"
       confirm-type="next" placeholder="写下一件事" cursor-spacing="108" />
-    <button class="primary" disabled="{{!ready}}" bindtap="next">下一步</button>
+    <button class="primary proceed" disabled="{{!ready}}" bindtap="next">下一步<view class="go {{ready?'go-ready':''}}"></view></button>
   </view>
 </view>

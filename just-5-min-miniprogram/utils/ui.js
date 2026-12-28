@@ -15,14 +15,18 @@ function editPath(kind, params) {
 }
 function edit(kind, params = {}) { wx.navigateTo({ url: editPath(kind, params) }); }
 function toast(title) { wx.showToast({ title, icon: 'none' }); }
-function tab(kind, pending) {
+function tab(kind, pending, complete) {
   const app = getApp();
   if (pending) app.globalData.pendingItem = { kind, ...pending };
-  wx.switchTab({ url: paths[kind] });
+  const stack = getCurrentPages();
+  const parent = stack[stack.length - 2];
+  if (parent && '/'+parent.route === paths[kind]) {
+    wx.navigateBack({ delta:1, complete });
+  } else wx.switchTab({ url: paths[kind], complete });
 }
-function start(taskId) {
+function start(taskId,complete) {
   getApp().setActiveTaskId(taskId);
-  wx.navigateTo({ url: '/pages/timer/timer' });
+  wx.navigateTo({ url: '/pages/timer/timer',complete });
 }
 function confirm(title, content, confirmText, action) {
   wx.showModal({ title, content, confirmText, confirmColor: '#A4493C',
@@ -42,7 +46,11 @@ function decorate(item, kind, tags, people) {
   const labels = tags.filter(t => item.tagIds.includes(t.id));
   const text = task ? { started:'已开始', todo:'待开始', done:'已完成' }[item.status]
     : (item.time ? item.time + (item.endTime ? '–' + item.endTime : '') : '全天');
+  const total = task && item.steps ? item.steps.length : 0;
+  const count = total ? item.steps.filter(step=>step.done).length : 0;
   return { ...item, kind, date, uid: kind + item.id, labels, contacts, text,
+    progress:total ? { count,total,percent:Math.round(count*100/total) } : null,
+    resumable:task && item.status==='started' && store.canResume(item.id),
     dateLabel: displayDate(date), color: labels.length ? labels[0].color : '#756B60',
     finished: task ? item.status === 'done' : item.done,
     urgencyText: urgency ? urgency.label : '', urgencyColor: urgency ? urgency.color : '' };

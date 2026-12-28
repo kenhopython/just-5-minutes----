@@ -2,6 +2,7 @@ const store = require('../../utils/storage');
 const firebase = require('../../utils/firebase');
 const insights = require('../../utils/insights');
 const ui = require('../../utils/ui');
+const { AI_CONFIG } = require('../../utils/breakdown');
 
 Page({
   data: {
@@ -12,7 +13,7 @@ Page({
   onShow() { this.refreshFromStorage(); },
   refreshFromStorage() {
     this.setData({ settings:store.getSettings(), profile:store.getProfile(), board:insights.dashboard(),
-      connected:firebase.isEnabled() });
+      connected:firebase.isEnabled(), useAI:!!(AI_CONFIG.enabled && AI_CONFIG.analysisEndpoint) });
   },
   show(e) {
     const sheet = e.currentTarget.dataset.name;

@@ -10,7 +10,18 @@ function viewport(width,height,center) {
   const px = w * units / imageWidth;
   const left = w <= width ? (width-w)/2 : clamp(width/2-(center.longitude-west)*px,width-w,0);
   const top = clamp(height/2-(north-center.latitude)*px/ratio,height-h,0);
-  return { width,height,w,h,px,left,top,scale };
+  const tiles = [];
+  // 近景仅解码当前窗口需要的分块。底层保留概览图，拖动时不会闪白。
+  if (scale>=14) {
+    const dx=w/7, dy=h/10;
+    for (let i=Math.max(0,Math.floor(-left/dx));i<7 && left+i*dx<width;i++) {
+      for (let j=Math.max(0,Math.floor(-top/dy));j<10 && top+j*dy<height;j++) {
+        const x=Math.round(left+i*dx), y=Math.round(top+j*dy);
+        tiles.push({id:i+'-'+j,x,y,w:Math.round(left+(i+1)*dx)-x,h:Math.round(top+(j+1)*dy)-y});
+      }
+    }
+  }
+  return { width,height,w,h,px,left,top,scale,tiles };
 }
 function coordinate(frame,x,y) {
   return { longitude:west+(x-frame.left)/frame.px, latitude:north-(y-frame.top)*ratio/frame.px };

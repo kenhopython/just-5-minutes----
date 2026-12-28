@@ -3,3 +3,9 @@
 .question { font-size:62rpx;line-height:1.42;font-weight:700;letter-spacing:2rpx;color:#263F33;margin-bottom:58rpx; }
 .launch .entry.enter { animation-delay:100ms; }
 .name { background:#FFF; border:2rpx solid #D5E1D7;border-radius:26rpx;height:118rpx;font-size:34rpx;padding:0 30rpx;margin-bottom:30rpx; }
+.name { transition:border-color 220ms ease-out,box-shadow 220ms ease-out; }
+.name.filled,.name:focus { border-color:#59816A; box-shadow:0 0 0 6rpx #31674F0F; }
+button.proceed { position:relative; min-height:102rpx; font-size:32rpx; }
+.go { position:absolute; right:46rpx; width:18rpx; height:18rpx; border:solid white; border-width:4rpx 4rpx 0 0;
+  opacity:0; transform:translateX(-14rpx) rotate(45deg); transition:opacity 220ms ease-out,transform 240ms ease-out; }
+.go-ready { opacity:1; transform:translateX(0) rotate(45deg); }

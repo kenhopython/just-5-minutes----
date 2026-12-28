@@ -82,3 +82,7 @@
 .feature .between{border-top:1rpx solid #EEECE7}
 .chip,.source{min-height:88rpx}
 .study-page .dot{margin-right:10rpx}
+.zoom-key.limit { color:#B2BAB6; }
+.outside-note { margin-bottom:18rpx; color:#966128; font-size:24rpx; }
+.choose text { margin-right:12rpx; font-size:23rpx; font-weight:400; color:#756F66; }
+.picked-pin .pin-symbol { animation:pop 230ms ease-out; transform-origin:50% 100%; }

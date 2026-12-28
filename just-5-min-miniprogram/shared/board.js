@@ -24,12 +24,13 @@ function calendar(date, rows, secondary, today, cellHeight) {
     grid.push({
       day, num: Number(day.slice(-2)), outside: day.slice(0,7) !== date.slice(0,7),
       today: day === today, selected: day === date, related: ghosts.length > 0,
+      ghostTitle:ghosts.length && items.length<=1 ? ghosts[0].title : '',
       items: items.slice(0,limit).map(row => ({
         id: row.id, title: row.title, color: row.color, finished: row.finished
       })), extra: Math.max(items.length-limit,0)
     });
   }
-  return { grid, cellHeight, current, related, monthLabel: y + '年' + m + '月',
+  return { grid, cellHeight, current, related, hasGhosts:grid.some(cell=>cell.related), monthLabel: y + '年' + m + '月',
     dateLabel: ui.displayDate(date) + (date === today ? ' · 今天' : '') };
 }
 
@@ -65,7 +66,6 @@ function reminders(events, today) {
 module.exports = function createBoard(name) {
   const task = name === 'tasks';
   const kind = task ? 'tasks' : 'schedules';
-  const other = task ? 'schedules' : 'tasks';
   return {
     data: {
       task, kind, modes: task ? modes.slice().reverse() : modes, week, statuses,
@@ -87,15 +87,26 @@ module.exports = function createBoard(name) {
           return;
         }
         this.setData({ tag:'', status:'', hidden:{}, date:pending.date || store.getTodayStr(),
-          isCalendar:!task, flash:pending.id || '' });
+          flash:pending.id || '' });
         if (pending.message) ui.toast(pending.message);
-        if (task) wx.pageScrollTo({ scrollTop:0, duration:220 });
       }
       this.refreshFromStorage();
-      if (pending && pending.kind === kind && !task && pending.id) this.revealDay();
+      if (pending && pending.kind === kind && pending.id) {
+        if (this.data.isCalendar) this.revealDay();
+        else wx.nextTick(() => this.revealSaved());
+      }
     },
     onHide() { this.setData({ flash:'' }); },
     onResize() { if (this.data.isCalendar) this.fitCalendar(); },
+    revealSaved() {
+      this.createSelectorQuery().select('.row.arrive').boundingClientRect().select('.fab').boundingClientRect()
+        .selectViewport().scrollOffset().exec(([row, button, view]) => {
+          if (!row || !button || !view) return;
+          const top = row.top + view.scrollTop;
+          if (top + row.height < button.top) wx.pageScrollTo({ scrollTop:0,duration:220 });
+          else if (row.top<40 || row.bottom>button.top) wx.pageScrollTo({ scrollTop:Math.max(0,top-48),duration:220 });
+        });
+    },
     fitCalendar() {
       // 原生 tabBar 和导航栏的实际高度因设备而异，按可用区域计算，给按钮留白。
       this.createSelectorQuery().select('.calendar').boundingClientRect()

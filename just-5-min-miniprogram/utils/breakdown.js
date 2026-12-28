@@ -128,8 +128,9 @@ function breakDownByTemplate(rawTitle) {
   return buildFallbackResult(title);
 }
 
-function breakDownWithAI(rawTitle) {
+function breakDownWithAI(rawTitle, count=3) {
   const fallback = breakDownByTemplate(rawTitle);
+  fallback.steps = fallback.steps.concat(['检查刚完成的部分，圈出疑问','写下下次从哪里继续']).slice(0,count);
 
   if (!AI_CONFIG.enabled || !AI_CONFIG.endpoint) {
     return Promise.resolve(fallback);
@@ -146,18 +147,18 @@ function breakDownWithAI(rawTitle) {
       },
       data: {
         task: rawTitle,
-        instruction: '拆成3个极简微启动步骤，每步不超过16字，第一步30秒内可完成。'
+        instruction: '拆成'+count+'个极简微启动步骤，每步不超过16字，第一步30秒内可完成。'
       },
       success(res) {
         const data = res && res.data;
         const steps = data && Array.isArray(data.steps)
           ? data.steps.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()) : [];
-        if (res.statusCode >= 200 && res.statusCode < 300 && steps.length) {
+        if (res.statusCode >= 200 && res.statusCode < 300 && steps.length>=count) {
           resolve({
             category: data.category || 'AI 拆步',
             source: 'ai',
             suggestedIfThen: data.suggestedIfThen || fallback.suggestedIfThen,
-            steps: steps.slice(0, 5)
+            steps: steps.slice(0,count)
           });
         } else {
           resolve(fallback);

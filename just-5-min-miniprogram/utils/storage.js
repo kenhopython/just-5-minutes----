@@ -209,6 +209,10 @@ function toggleEntry(kind, itemId) {
   return writeEntry(kind, { id: itemId, ...patch });
 }
 
+function canResume(taskId) {
+  return typeof wx.getStorageSync('just5_resume_'+taskId)==='number';
+}
+
 function markTaskStarted(taskId) {
   const task = getTaskById(taskId);
   if (!task) return;
@@ -267,5 +271,5 @@ function replaceData(demo) {
 module.exports = {
   ...meta, initStorage, syncFromFirebase, getTasks, getSchedules, getTags, getContacts, getSettings, getProfile,
   getPlaces, getStats, getTaskById, getScheduleById, updateSettings, saveCollection, studyTag, writeEntry,
-  toggleEntry, markTaskStarted, toggleTaskStep, recordSessionWrapUp, replaceData
+  toggleEntry, markTaskStarted, toggleTaskStep, recordSessionWrapUp, replaceData, canResume
 };

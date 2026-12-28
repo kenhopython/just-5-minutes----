@@ -41,7 +41,10 @@ function dashboard() {
     name:u.label, count:events.filter(e => e.urgency === u.key).length
   }));
   const done = all.filter(e => e.done || e.status === 'done').length;
-  return { stats:store.getStats(), blockers, tags, people, venues, times:bars(times), urgency,
+  const highest = Math.max(...times.map(t => t.count));
+  const peak = times.filter(t=>t.count && t.count===highest)
+    .map(t=>({早:'上午',午:'下午',晚:'晚上'})[t.name]).join('、');
+  return { stats:store.getStats(), blockers, tags, people, venues, times:bars(times), urgency, peak,
     total:all.length, completion:all.length ? Math.round(done * 100 / all.length) : 0 };
 }
 
@@ -54,7 +57,7 @@ function localReport(d) {
     hard ? '最常遇到的卡点是「' + hard.name + '」。' : '暂时没有记录到卡点。',
     first ? '最常用的标签是「' + first.name + '」。' : '加上标签后可以观察学习分布。'
   ];
-  if (period) lines.push('复习多安排在' + ({ 早:'上午', 午:'下午', 晚:'晚上' })[period.name] + '。');
+  if (period) lines.push('复习多安排在' + d.peak + '。');
   else if (d.venues.length) lines.push('最常选的地点是' + d.venues[0].name + '。');
   const advice = { no_clue:'先把要用的书翻到第一题。', too_hard:'只选最熟悉的一道题，做 5 分钟。',
     too_boring:'定一个 5 分钟的小目标，到点就休息。', perfectionism:'先写两句草稿，暂时不修改。' };

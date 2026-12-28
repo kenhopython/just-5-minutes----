@@ -34,6 +34,14 @@ button.danger,.danger { color:#AA493F; }
 .segment { background:#EEEAE4; border-radius:24rpx; padding:6rpx; }
 .segment-item { min-width:88rpx; min-height:88rpx; flex:1; justify-content:center; color:#756C62; border-radius:20rpx; font-weight:500; }
 .segment-item.selected { color:#2F624B; background:#FFF; box-shadow:0 3rpx 12rpx rgba(52,43,32,.06); font-weight:650; }
+.slider { position:relative; }
+.slider::before { content:''; position:absolute; left:6rpx; top:6rpx; bottom:6rpx; width:calc(50% - 6rpx);
+  background:white; border-radius:20rpx; box-shadow:0 3rpx 12rpx rgba(52,43,32,.08); transition:transform 240ms ease-out; }
+.slider.second::before { transform:translateX(100%); }
+.slider .segment-item { position:relative; background:transparent; box-shadow:none; transition:color 220ms ease-out,transform 210ms ease-out; }
+.fab { animation:pop 240ms ease-out backwards; }
+.check.checked { animation:pop 220ms ease-out backwards; }
+@keyframes pop { from { opacity:.3; transform:scale(.8); } to { opacity:1; transform:scale(1); } }
 input,textarea { height:88rpx; padding:0; min-width:0; font-size:29rpx; color:#312D29; }
 textarea { width:100%; min-height:134rpx; height:auto; padding:18rpx 0; }
 .input { padding:0 22rpx; background:#F7F6F3; border-radius:20rpx; }
@@ -69,6 +77,6 @@ textarea { width:100%; min-height:134rpx; height:auto; padding:18rpx 0; }
 @keyframes appear { from { opacity:0; transform:translateY(14rpx); } to { opacity:1; transform:none; } }
 @keyframes depart { to { opacity:0; } }
 @media (prefers-reduced-motion:reduce) {
-  view,button,text,input,picker,view::after,.enter,.arrive,.leaving { transition:none !important; animation:none !important; }
+  view,button,text,input,picker,view::before,view::after,.enter,.arrive,.leaving { transition:none !important; animation:none !important; }
   .tap:active,button:active,.pill:active,.segment-item:active,.fab:active,.link:active,.icon-btn:active,.check-hit:active,.sub-link:active,.state-choice:active,.smooth-option:active,.blocker-item:active { transform:none !important; }
 }

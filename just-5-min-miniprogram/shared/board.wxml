@@ -1,11 +1,16 @@
 <template name="entry">
-  <view class="row {{quiet?'quiet':''}} {{row.finished?'finished':''}} {{deleting===row.id?'leaving':flash===row.id?'arrive':''}}">
+  <view class="row tap {{quiet?'quiet':''}} {{row.finished?'finished':''}} {{deleting===row.id?'leaving':flash===row.id?'arrive':''}}"
+    bindtap="openEntry" data-kind="{{row.kind}}" data-id="{{row.id}}">
     <view wx:if="{{!quiet}}" class="check-hit" catchtap="check" data-id="{{row.id}}" aria-role="button" aria-label="切换完成状态">
       <view class="check {{(checking===row.id?checkValue:row.finished)?'checked':''}}"></view>
     </view>
-    <view class="body tap" bindtap="openEntry" data-kind="{{row.kind}}" data-id="{{row.id}}">
+    <view class="body">
       <view class="flex">
         <view class="row-title">{{row.title}}</view>
+        <view class="step-progress" wx:if="{{!quiet && row.progress}}">
+          <view class="progress-track"><view style="width:{{row.progress.percent}}%"></view></view>
+          <text>{{row.progress.count}}/{{row.progress.total}} 步</text>
+        </view>
         <view class="bits">
           <text wx:if="{{showDate}}">{{row.dateLabel}}</text>
           <text>{{row.text}}</text>
@@ -19,17 +24,17 @@
       </view>
       <text class="arrow">›</text>
     </view>
-    <view wx:if="{{!quiet && row.kind==='tasks' && !row.finished}}" class="start-mini tap" data-id="{{row.id}}" catchtap="start" aria-role="button">开始 5 分钟</view>
+    <view wx:if="{{!quiet && row.kind==='tasks' && !row.finished}}" class="start-mini tap" data-id="{{row.id}}" catchtap="start" aria-role="button"><view class="play"></view>{{row.resumable?'继续':'开始 5 分钟'}}</view>
   </view>
 </template>
 
 <view class="page board enter">
-  <view class="segment">
+  <view class="segment slider {{isCalendar===task?'second':''}}">
     <view wx:for="{{modes}}" wx:key="*this" class="segment-item {{(item==='日历')===isCalendar?'selected':''}}" bindtap="changeView" data-mode="{{item}}">{{item}}</view>
   </view>
   <view class="tips" wx:for="{{reminders}}" wx:key="id">
     <view class="flex truncate tap" bindtap="openEntry" data-kind="schedules" data-id="{{item.id}}">{{item.label}} ›</view>
-    <view class="link" bindtap="practice" data-id="{{item.id}}">先5分钟练习</view>
+    <view class="link" bindtap="practice" data-id="{{item.id}}"><view class="play"></view>练习 5 分钟</view>
     <view class="icon-btn" bindtap="dismiss" data-id="{{item.id}}" aria-label="今天不再显示">×</view>
   </view>
   <view wx:if="{{task}}" class="between intro">
@@ -56,20 +61,21 @@
       <view class="link" bindtap="shiftMonth" data-step="0">今天</view>
     </view>
     <view class="week"><text wx:for="{{week}}" wx:key="*this">{{item}}</text></view>
-    <view class="calendar">
+    <view class="calendar arrive">
       <view wx:for="{{grid}}" wx:key="day" wx:for-item="cell" class="day tap {{cell.outside?'outside':''}} {{cell.selected?'active-day':''}}"
         style="height:{{cellHeight}}rpx" data-date="{{cell.day}}" bindtap="selectDay">
         <view class="date-number {{cell.today?'today':''}}">{{cell.num}}</view>
         <view class="stripe truncate {{item.finished?'cross':''}}" wx:for="{{cell.items}}" wx:key="id"
           style="color:{{item.color}};background-color:{{item.color}}18">{{item.title}}</view>
+        <view wx:if="{{cell.ghostTitle}}" class="stripe ghost-title truncate">{{cell.ghostTitle}}</view>
         <view class="indicators">
-          <view wx:if="{{cell.related}}" class="ghost-dot"></view>
+          <view wx:if="{{cell.related && !cell.ghostTitle}}" class="ghost-dot"></view>
           <text wx:if="{{cell.extra}}">+{{cell.extra}}</text>
         </view>
       </view>
     </view>
     <view class="day-detail">
-      <view class="date-header">{{dateLabel}} · {{task?'事项':'日程'}}</view>
+      <view class="date-header">{{dateLabel}} · {{task?'事项':'日程'}}<text class="legend" wx:if="{{hasGhosts}}">灰色为{{task?'日程':'事项'}}</text></view>
       <view class="group-box" wx:if="{{current.length}}">
         <template is="entry" wx:for="{{current}}" wx:key="id" data="{{row:item,quiet:false,showDate:false,checking,checkValue,flash,deleting}}" />
       </view>
@@ -77,8 +83,8 @@
     </view>
   </block>
   <block wx:else>
-    <view wx:if="{{!groups.length}}" class="empty">点右下角 ＋ 添加{{task?'事项':'日程'}}</view>
-    <view wx:for="{{groups}}" wx:key="id" wx:for-item="group">
+    <view wx:if="{{!groups.length}}" class="empty arrive">{{tag || status?'当前筛选下没有记录':'点右下角 ＋ 添加'+(task?'事项':'日程')}}</view>
+    <view wx:for="{{groups}}" wx:key="id" wx:for-item="group" class="arrive">
       <view class="between tap" bindtap="fold" data-id="{{group.id}}">
         <view wx:if="{{group.color}}" class="dot" style="background:{{group.color}}"></view>
         <text class="flex group-title">{{group.name}}</text><text class="caret {{hidden[group.id]?'':'open'}}">›</text>
@@ -90,7 +96,7 @@
       </view></view>
     </view>
   </block>
-  <view wx:if="{{related.length}}" class="related {{task && !isCalendar?'faint':''}}">
+  <view wx:if="{{related.length}}" class="related arrive">
     <view class="date-header">相关{{task?'日程':'事项'}}</view>
     <view class="group-box">
       <template is="entry" wx:for="{{related}}" wx:key="id" data="{{row:item,quiet:true,showDate:true}}" />

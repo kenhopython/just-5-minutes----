@@ -2,7 +2,16 @@ const store = require('../utils/storage');
 const ui = require('../utils/ui');
 const breakdown = require('../utils/breakdown');
 
-const blankStep = () => ({ text:'', done:false });
+let stepKey = 0;
+const blankStep = () => ({ key:++stepKey, text:'', done:false });
+function stepState(steps) {
+  return { steps, hasNextStep:steps.some(s => s.text.trim() && !s.done), hasProgress:steps.some(s => s.done) };
+}
+function loadSteps(item) {
+  const steps = item && item.steps && item.steps.length ? item.steps : [];
+  return { stepsEnabled:!!steps.length, ...stepState(steps.length ?
+    steps.map(step => ({ ...step, key:++stepKey })) : [blankStep()]) };
+}
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [y,m,d] = value.split('-').map(Number);
@@ -28,7 +37,8 @@ module.exports = function editor(name) {
       date:'', today:'', time:'', endTime:'', placeName:'', placeId:'', notes:'',
       urgency:'medium', levels:store.URGENCY_LEVELS, tags:[], people:[], contactsOpen:false, more:false,
       placeOptions:[], placeIndex:0, linkOptions:[], linkIndex:0, otherTitle, selectedCount:0,
-      stepsEnabled:false, steps:[blankStep()], stepCounts:[1,2,3,4,5], loading:false, source:'',
+      ...loadSteps(null), stepCounts:[1,2,3,4,5], loading:false, source:'', sorting:false,
+      titleActive:false, tagsOpen:false, tagCount:0, missingStep:-1,
       condition:'', action:'', saving:false
     },
     onLoad(params) {
@@ -54,21 +64,23 @@ module.exports = function editor(name) {
         placeId:row ? row.placeId || '' : place ? place.id : '',
         urgency:row && row.urgency || 'medium', notes:row && row.notes || '',
         completed:row ? (task ? row.status === 'done' : row.done) : false,
-        stepsEnabled:!!(row && row.steps && row.steps.length),
-        steps:row && row.steps && row.steps.length ? row.steps : [blankStep()],
+        ...loadSteps(row),
         condition:row && row.ifThen && row.ifThen.condition || '',
         action:row && row.ifThen && row.ifThen.action || ''
       });
       if (row) wx.setNavigationBarTitle({ title: task ? '事项详情' : '日程详情' });
       if (params.shared) ui.toast('可另存为自己的条目');
     },
-    onReady() { this.setData({ focus:true }); },
+    onReady() { if (!this.data.ready && !this.missing) this.editTitle(); },
+    titleFocus() { this.setData({ titleActive:true }); },
+    titleBlur() { this.setData({ titleActive:false, focus:false }); },
+    editTitle() { this.setData({ focus:true }); },
     onShow() {
       if (this.missing) return;
       if (this.itemId && !lookup(this.itemId)) { ui.tab(kind); return; }
       if (this.returning) {
         const item = lookup(this.itemId);
-        this.setData({ steps:item.steps.length ? item.steps : [blankStep()], completed:item.status === 'done' });
+        this.setData({ ...loadSteps(item), sorting:false, completed:item.status === 'done' });
         this.returning = false;
       }
       this.refreshFromStorage();
@@ -87,7 +99,7 @@ module.exports = function editor(name) {
       })));
       if (!linkOptions.some(o => o.id === this.linkId)) this.linkId = '';
       this.setData({ tags:selected(tags,this.tagIds), people:selected(people,this.contactIds),
-        selectedCount:this.contactIds.length, placeOptions, linkOptions,
+        selectedCount:this.contactIds.length, tagCount:this.tagIds.length, placeOptions, linkOptions,
         placeIndex:Math.max(0,placeOptions.findIndex(p => p.id === this.data.placeId)),
         linkIndex:linkOptions.findIndex(o => o.id === this.linkId) });
     },
@@ -100,17 +112,26 @@ module.exports = function editor(name) {
       if (key === 'time' && value >= this.data.endTime) update.endTime = '';
       this.setData(update);
     },
-    fold(e) { const key = e.currentTarget.dataset.key; this.setData({ [key]:!this.data[key] }); },
+    fold(e) {
+      const key = e.currentTarget.dataset.key;
+      this.setData({ tagsOpen:false, contactsOpen:false, more:false, [key]:!this.data[key] });
+    },
     tag(e) {
       this.tagIds = ui.toggle(this.tagIds, e.currentTarget.dataset.id);
-      this.setData({ tags:selected(this.data.tags,this.tagIds) });
+      this.setData({ tags:selected(this.data.tags,this.tagIds), tagCount:this.tagIds.length });
     },
     person(e) {
       this.contactIds = ui.toggle(this.contactIds, e.currentTarget.dataset.id);
       this.setData({ people:selected(this.data.people,this.contactIds), selectedCount:this.contactIds.length });
     },
-    manageTags() { wx.navigateTo({ url:'/pages/tag-manage/tag-manage' }); },
-    managePeople() { wx.navigateTo({ url:'/pages/contacts/contacts' }); },
+    manageTags() { this.manage('tag-manage','tagIds'); },
+    managePeople() { this.manage('contacts','contactIds'); },
+    manage(page,field) {
+      wx.navigateTo({ url:'/pages/'+page+'/'+page+'?fromEditor=1',
+        events:{ created:({id}) => {
+          if (!this[field].includes(id)) this[field]=this[field].concat(id);
+        }} });
+    },
     pickUrgency(e) { this.setData({ urgency:e.currentTarget.dataset.key }); },
     clearDate() { this.setData({ date:'' }); },
     clearTime() { this.setData({ time:'', endTime:'' }); },
@@ -128,20 +149,29 @@ module.exports = function editor(name) {
         ui.confirm('更换关联？','对方原有的关联会解除。','更换',apply);
       } else apply();
     },
-    stepMode(e) { this.setData({ stepsEnabled:!!Number(e.currentTarget.dataset.value) }); },
+    stepMode(e) {
+      const enabled = !!Number(e.currentTarget.dataset.value);
+      if (enabled === this.data.stepsEnabled) return;
+      this.setData({ stepsEnabled:enabled, sorting:false, tagsOpen:false, contactsOpen:false, more:false, missingStep:-1 });
+    },
+    organize() { this.setData({ sorting:!this.data.sorting }); },
     stepCount(e) {
       const n = Number(e.currentTarget.dataset.value);
       const steps = this.data.steps.slice(0,n);
       while (steps.length < n) steps.push(blankStep());
-      const apply = () => this.setData({ steps });
+      const apply = () => {
+        this.requestedCount = n;
+        this.setData({ ...stepState(steps), sorting:false, source:'', missingStep:-1 });
+      };
       if (this.data.steps.slice(n).some(s => s.text.trim())) {
         ui.confirm('减少步骤？','超出步数的内容将被移除。','移除',apply);
       } else apply();
     },
     stepText(e) {
       const steps = this.data.steps.slice();
-      steps[e.currentTarget.dataset.index] = { text:e.detail.value, done:false };
-      this.setData({ steps });
+      const index = e.currentTarget.dataset.index;
+      steps[index] = { ...steps[index], text:e.detail.value, done:false };
+      this.setData({ ...stepState(steps), missingStep:-1 });
     },
     changeStep(e) {
       const { index, direction } = e.currentTarget.dataset;
@@ -155,29 +185,37 @@ module.exports = function editor(name) {
         if (!steps[j]) return;
         [steps[i],steps[j]] = [steps[j],steps[i]];
       }
-      this.setData({ steps });
+      this.requestedCount = steps.length;
+      this.setData({ ...stepState(steps), sorting:this.data.sorting && steps.length>1, missingStep:-1 });
     },
     stepDone(e) {
       const steps = this.data.steps.slice();
       const i = Number(e.currentTarget.dataset.index);
-      if (steps[i].text.trim()) { steps[i].done = !steps[i].done; this.setData({ steps }); }
+      if (steps[i].text.trim()) { steps[i].done = !steps[i].done; this.setData(stepState(steps)); }
     },
     suggest() {
-      if (!this.data.ready || this.data.loading) return;
+      if (!this.data.stepsEnabled || !this.data.ready || this.data.loading) return;
       const request = async () => {
         const title = this.data.title.trim();
         const before = JSON.stringify(this.data.steps);
         this.setData({ loading:true });
         try {
-          const res = await breakdown.breakDownWithAI(title);
+          const count = this.requestedCount || (this.data.steps.some(s=>s.text.trim()) ? this.data.steps.length : 3);
+          const res = await breakdown.breakDownWithAI(title,count);
           if (!this.data.stepsEnabled || title !== this.data.title.trim() || before !== JSON.stringify(this.data.steps)) return;
-          this.setData({ steps:res.steps.slice(0,5).map(text => ({ text, done:false })),
+          const keep = this.data.steps.some(s=>!s.text.trim());
+          const steps = res.steps.map((text,i)=>{
+            const old = this.data.steps[i];
+            if (keep && old && old.text.trim()) return old;
+            return { ...blankStep(), text };
+          });
+          this.setData({ ...stepState(steps), sorting:false, missingStep:-1,
             source:res.source === 'ai' ? 'AI 建议，可修改' : '本地建议，可修改' });
         } finally { this.setData({ loading:false }); }
       };
-      if (this.data.steps.some(s => s.text.trim())) {
+      if (this.data.steps.every(s => s.text.trim())) {
         ui.confirm('替换步骤？','新建议将替换目前的步骤。','替换',request);
-      } else request();
+      } else return request();
     },
     toggleDone() {
       const row = store.toggleEntry(kind,this.itemId);
@@ -192,9 +230,23 @@ module.exports = function editor(name) {
         },220);
       });
     },
-    save(e) {
+    save(e, confirmed=false) {
       const d = this.data;
-      if (!d.ready || d.saving || d.leaving) return;
+      if (!d.ready || d.saving || d.loading || d.leaving) return;
+      if (task && !confirmed) {
+        const saved = this.itemId && lookup(this.itemId);
+        if (!d.stepsEnabled && saved && saved.steps.length) {
+          const mode = e.currentTarget.dataset.mode;
+          return ui.confirm('移除已保存的步骤？','这次保存会清除原有步骤。','移除',() =>
+            this.save({currentTarget:{dataset:{mode}}},true));
+        }
+        const empty = d.steps.findIndex(s=>!s.text.trim());
+        if (d.stepsEnabled && empty>=0) {
+          this.setData({ missingStep:empty, sorting:false });
+          wx.nextTick(()=>wx.pageScrollTo({selector:'.missing-step',duration:220}));
+          return ui.toast('请填写第 '+(empty+1)+' 步，或调整步数');
+        }
+      }
       if (!task && d.time && d.endTime && d.endTime <= d.time) return ui.toast('结束时间要晚于开始');
       const start = e.currentTarget.dataset.mode === 'start';
       const entry = { title:d.title.trim(), date:d.date, tagIds:this.tagIds, contactIds:this.contactIds, [link]:this.linkId };
@@ -212,19 +264,24 @@ module.exports = function editor(name) {
           placeName:d.placeName.trim(), placeId:d.placeId, notes:d.notes.trim() });
       }
       this.setData({ saving:true });
+      const unlock = () => this.setData({ saving:false });
       try {
         const item = store.writeEntry(kind,entry);
-        if (!item) return ui.toast('记录已移除');
+        if (!item) { unlock(); return ui.toast('记录已移除'); }
         this.itemId = item.id;
         if (start) {
           this.returning = true;
           this.setData({ editing:true, focus:false });
           wx.setNavigationBarTitle({ title:'事项详情' });
-          ui.start(item.id);
+          ui.start(item.id,unlock);
         } else {
-          ui.tab(kind,{ id:item.id, date:item.date, message:d.editing ? '已保存' : task ? '已加入清单' : '已加入日程' });
+          const date = item.date || store.formatDateYMD(new Date(item.createdAt));
+          ui.tab(kind,{ id:item.id, date, message:d.editing ? '已保存' : task ? '已加入清单' : '已加入日程' },unlock);
         }
-      } finally { this.setData({ saving:false }); }
+      } catch (error) {
+        unlock();
+        throw error;
+      }
     },
     onShareAppMessage() {
       const { title, date, time, endTime } = this.data;

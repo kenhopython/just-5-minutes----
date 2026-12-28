@@ -68,7 +68,12 @@ Page({
     const chosen = rows.find(p => p.id === this.selectedId) || rows[0] || null;
     const related = chosen ? storage.getSchedules().filter(s => s.placeId === chosen.id)
       .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time)) : [];
-    this.setData({ rows, chosen, related, hasOrigin:!!this.origin });
+    const open = chosen && opening(chosen.hours,date);
+    const [hour,minute] = this.data.time.split(':').map(Number);
+    const at = hour*60+minute;
+    const outside = !!open && (!open.length || at<open[0] || at>=open[1])
+      && !(chosen.hours==='overnight' && at<120);
+    this.setData({ rows, chosen, related, outside, hasOrigin:!!this.origin });
     this.drawPins();
   },
 
@@ -242,14 +247,7 @@ Page({
     if (!chosen || !date || !time) return;
     const now = macauTime(Date.now());
     if (date < now.today || (date === now.today && time < clock(now.minute))) return ui.toast('请选择未来的时间');
-    const open = opening(chosen.hours,date);
-    const [h,m] = time.split(':').map(Number);
-    const minutes = h*60+m;
-    const proceed = () => ui.edit('schedules', { date,time,placeId:chosen.id,title:'自修' });
-    const outside = open && (!open.length || minutes < open[0] || minutes >= open[1]);
-    if (outside && !(chosen.hours === 'overnight' && minutes < 120)) {
-      wx.showModal({ title:'不在常规开放时段',content:'可在下一步调整时间。',confirmText:'继续',success:r => { if(r.confirm) proceed(); } });
-    } else proceed();
+    ui.edit('schedules', { date,time,placeId:chosen.id,title:'自修' });
   },
 
   showSource() {
