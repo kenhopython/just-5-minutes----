@@ -11,6 +11,7 @@
     "pages/tasks/tasks",
     "pages/study-room/study-room",
     "pages/me/me",
+    "pages/analysis/analysis",
     "pages/task-edit/task-edit",
     "pages/schedule-edit/schedule-edit",
     "pages/tag-manage/tag-manage",

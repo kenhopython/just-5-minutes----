@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict');
+const {handle}=require('../cloudfunctions/studyChat/service');
+module.exports=async function(){
+  const config={url:'https://example.invalid/chat/completions',model:'glm-4.7',apiKey:'test-only'};
+  let calls=0;
+  const mock=async(url,opts)=>{
+    calls++;
+    assert.equal(url,config.url);
+    assert.equal(opts.headers.Authorization,'Bearer test-only');
+    const data=JSON.parse(opts.body);
+    assert.equal(data.messages[0].role,'system');
+    assert.ok(data.messages[0].content.includes('专注分钟 12'));
+    assert.ok(!opts.body.includes('PRIVATE'));
+    assert.equal(data.model,'glm-4.7');
+    assert.equal(data.stream,false);
+    return {ok:true,json:async()=>({choices:[{message:{content:'回答'}}]})};
+  };
+  const event={action:'chat',messages:[{role:'user',content:'问题'}],url:'PRIVATE',summary:{todayFocusMinutes:12,name:'PRIVATE'}};
+  assert.deepEqual(await handle({action:'status'},config,mock),{ready:true});
+  assert.deepEqual(await handle(event,{...config,apiKey:''},mock),{error:'NOT_READY'});
+  assert.deepEqual(await handle(event,{...config,url:'http://example.invalid'},mock),{error:'NOT_READY'});
+  assert.deepEqual(await handle({...event,messages:[{role:'system',content:'bad'}]},config,mock),{error:'INVALID'});
+  assert.deepEqual(await handle({...event,messages:Array(13).fill(event.messages[0])},config,mock),{error:'INVALID'});
+  assert.equal(calls,0);
+  assert.deepEqual(await handle(event,config,mock),{answer:'回答'});
+  assert.equal(calls,1);
+  assert.deepEqual(await handle(event,config,async()=>({ok:false})),{error:'UPSTREAM'});
+  assert.deepEqual(await handle(event,config,async()=>({ok:true,json:async()=>({})})),{error:'EMPTY'});
+  assert.deepEqual(await handle(event,config,async()=>{throw new Error('PRIVATE');}),{error:'UNAVAILABLE'});
+};

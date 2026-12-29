@@ -72,24 +72,9 @@ function request(url, method, data) {
     fail:() => resolve(null)
   })).catch(() => null);
 }
-async function analyze(d) {
-  if (!AI_CONFIG.enabled || !AI_CONFIG.analysisEndpoint) return localReport(d);
-  // 仅在用户点击后提交汇总值。联系人、标题、笔记和经纬度不出现在分析请求中。
-  const { stats, blockers, times, urgency, completion, total } = d;
-  const brief = rows => rows.map(({ name, count }) => ({ name,count }));
-  const response = await request(AI_CONFIG.analysisEndpoint,'POST',{
-    stats, blockers:brief(blockers), times:brief(times), urgency, completion, total,
-    tags:brief(d.tags), venues:brief(d.venues),
-    instruction:'根据汇总给出 3–4 条简短结论 lines 和一条可行建议 advice，每条不超过 40 字。'
-  });
-  const valid = x => typeof x === 'string' && x.trim() && Array.from(x).length <= 40;
-  if (!response || !Array.isArray(response.lines) || !valid(response.advice)) return localReport(d);
-  const lines = response.lines.filter(valid).slice(0,4);
-  return lines.length >= 3 ? { lines, advice:response.advice, source:'AI 分析' } : localReport(d);
-}
 async function getTips() {
   const data = await request(AI_CONFIG.tipsEndpoint,'GET');
   const list = Array.isArray(data) && data.filter(t => t && typeof t.title === 'string' && typeof t.text === 'string');
   return list && list.length ? list.slice(0,10) : tips;
 }
-module.exports = { dashboard, analyze, getTips, tips };
+module.exports = { dashboard, localReport, getTips, tips };

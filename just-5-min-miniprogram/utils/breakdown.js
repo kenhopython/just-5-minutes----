@@ -3,10 +3,10 @@
  * 策略：预置模板 + 关键词匹配兜底，预留 AI 接口（breakDownWithAI）
  */
 
+// 此配置仅供任务拆步及小贴士使用。GLM 密钥只在 studyChat 云函数中设置。
 const AI_CONFIG = {
   enabled: false,
   endpoint: '',
-  analysisEndpoint: '',
   tipsEndpoint: '',
   apiKey: ''
 };

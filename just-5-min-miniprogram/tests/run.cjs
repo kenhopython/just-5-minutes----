@@ -380,12 +380,74 @@ async function run() {
   nav.closeNavigation();delete wx.getDeviceInfo;delete wx.setClipboardData;
   assert.equal(requests,0);
   const me=page('me');me.reset(ds({mode:'demo'}));me.expand();me.render();
-  await me.analyze();assert.equal(me.data.report.source,'本地分析');
+  me.analyze();assert.equal(last,'/pages/analysis/analysis');
   assert.ok(me.data.board.peak);
   assert.ok(me.data.board.venues.length);assert.ok(me.data.board.people.length);
-  assert.ok(me.data.report.lines.every(l=>l.length<=40));me.render();
-  breakdown.AI_CONFIG.enabled=true;breakdown.AI_CONFIG.analysisEndpoint='https://example.invalid';
-  await me.analyze();assert.equal(requests,1);assert.equal(me.data.report.source,'本地分析');
+  const chat=page('analysis');
+  await pause(1);
+  assert.equal(chat.data.online,false);
+  await chat.suggest(ds({index:0}));
+  assert.equal(chat.data.turns[0].source,'local');
+  assert.ok(chat.data.turns[0].answer.includes('完成率'));
+  assert.equal(requests,0);
+  chat.onUnload();
+  const chatCalls=[];
+  let delayed;
+  wx.cloud={
+    init(){},
+    callFunction:async o=>{
+      chatCalls.push(o.data);
+      if(o.data.action==='status')return {result:{ready:true}};
+      if(delayed)return new Promise(resolve=>{delayed=resolve;});
+      return {result:{answer:'模拟答复'}};
+    }
+  };
+  const online=page('analysis');
+  await pause(1);
+  assert.equal(online.data.turns.length,1);
+  assert.deepEqual(chatCalls[0],{action:'status'});
+  online.input({detail:{value:'  你好  '}});
+  confirm=false;await online.submit();confirm=true;
+  assert.equal(chatCalls.length,1);
+  await online.submit();
+  assert.equal(chatCalls[1].messages.length,1);
+  assert.equal(chatCalls[1].messages[0].content,'你好');
+  assert.equal(chatCalls[1].summary.completion,me.data.board.completion);
+  for(const key of ['tags','venues','people','tasks','contacts','title','logs'])assert.ok(!(key in chatCalls[1].summary));
+  assert.equal(online.data.turns[1].source,'online');
+  await online.send('然后呢？');
+  assert.deepEqual(chatCalls[2].messages.map(m=>m.role),['user','assistant','user']);
+  assert.equal(chatCalls[2].messages[1].content,'模拟答复');
+  online.toggleStats();await online.send('再短一点');
+  assert.ok(!('summary' in chatCalls[3]));
+  assert.equal(chatCalls[3].messages.length,1);
+  delayed=true;
+  const waitForReply=online.send('预备取消');
+  await online.send('重复发送');
+  assert.equal(chatCalls.length,5);
+  online.stop();delayed({result:{answer:'过期的答复'}});await waitForReply;
+  assert.ok(!JSON.stringify(online.data.turns).includes('过期的答复'));
+  wx.cloud.callFunction=async()=>{throw new Error('offline');};
+  await online.submit();assert.ok(online.data.turns.at(-1).failed);
+  const num=online.data.turns.length;
+  wx.cloud.callFunction=async()=>({result:{answer:'恢复'}});
+  await online.retry();assert.equal(online.data.turns.length,num);
+  assert.equal(online.data.turns.at(-1).answer,'恢复');
+  let sent=0;
+  wx.cloud.callFunction=async o=>{sent=o.data.messages.length;return {result:{answer:'继续'}};};
+  for(let i=0;i<8;i++)await online.send('继续');
+  assert.equal(sent,11);
+  const timeoutFn=global.setTimeout;
+  try {
+    global.setTimeout=fn=>timeoutFn(fn,0);
+    wx.cloud.callFunction=()=>new Promise(()=>{});
+    await online.send('测试超时');
+    assert.equal(online.data.turns.at(-1).failed,true);
+    assert.equal(online.data.pending,false);
+  } finally {global.setTimeout=timeoutFn;}
+  online.render();online.resetChat();assert.equal(online.data.turns.length,0);
+  online.onUnload();delete wx.cloud;
+  await require('./studyChat.cjs')();
   me.remind({detail:{value:false}});schedule.onShow();assert.equal(schedule.data.reminders.length,0);
   const cache={};
   firebase.isEnabled=()=>true;
@@ -403,6 +465,6 @@ async function run() {
   assert.equal(storage.getTags().length,0);
   me.reset(ds({mode:'clear'}));assert.equal(storage.getContacts().length,0);
   assert.equal(storage.getTasks().length,0);assert.equal(storage.getPlaces().length,19);
-  console.log('PASS v2 migration / CRUD / sharing / separate schedule and tasks tabs / alerts / timer / map / dashboard / sync mocks');
+  console.log('PASS v2 migration / CRUD / sharing / schedule and tasks / alerts / timer / map / dashboard / GLM chat / sync mocks');
 }
 run().catch(e=>{console.error(e.stack);process.exitCode=1;});

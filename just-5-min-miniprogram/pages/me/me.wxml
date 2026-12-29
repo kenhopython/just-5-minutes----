@@ -7,10 +7,10 @@
     <view class="flex"><view class="heading">{{settings.nickname}}</view><text class="sub">个人信息</text></view>
     <text class="arrow">›</text>
   </view>
-  <view class="card insight">
+  <view class="card insight tap" bindtap="analyze" aria-role="button" aria-label="进入 AI 分析对话">
     <view class="heading">AI 分析</view>
-    <view class="sub">{{useAI?'看看自己的学习习惯':'当前使用本地分析'}}</view>
-    <button class="primary" bindtap="analyze" loading="{{loading}}" disabled="{{loading}}">{{loading?'分析中':'开始分析'}}</button>
+    <view class="sub">和小五聊聊，找出拖延的原因</view>
+    <view class="chat-cta">开始对话 <text>→</text></view>
     <view class="motif"><view></view><view></view><view></view></view>
   </view>
   <view class="section">学习看板</view>
@@ -76,7 +76,7 @@
   <view class="shade {{sheet?'open':''}}" bindtap="hide" aria-hidden="{{!sheet}}">
     <view class="sheet" catchtap="noop">
       <view class="between">
-        <text class="heading">{{sheet==='profile'?'个人信息':sheet==='report'?(loading?'正在分析':report.source):sheet==='data'?'数据管理':sheet==='tips'?'学习小贴士':'给未来的自己'}}</text>
+        <text class="heading">{{sheet==='profile'?'个人信息':sheet==='data'?'数据管理':sheet==='tips'?'学习小贴士':'给未来的自己'}}</text>
         <view class="icon-btn" bindtap="hide" aria-label="关闭">×</view>
       </view>
       <block wx:if="{{sheet==='profile'}}">
@@ -85,13 +85,6 @@
         </view>
         <input class="input" maxlength="16" focus="{{focus}}" value="{{nickname}}" bindinput="rename" placeholder="昵称" cursor-spacing="100"/>
         <button class="secondary" bindtap="saveProfile">保存</button>
-      </block>
-      <block wx:elif="{{sheet==='report'}}">
-        <view class="sub" wx:if="{{loading}}">正在整理学习记录…</view>
-        <block wx:else>
-          <view class="conclusion" wx:for="{{report.lines}}" wx:key="index">{{item}}</view>
-          <view class="advice"><view class="label">下一步</view>{{report.advice}}</view>
-        </block>
       </block>
       <block wx:elif="{{sheet==='data'}}">
         <button class="secondary" bindtap="reset" data-mode="demo">演示数据</button>

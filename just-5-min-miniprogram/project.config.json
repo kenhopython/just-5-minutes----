@@ -1,7 +1,9 @@
 {
   "description": "「就5分钟」反拖延微信小程序配置文件",
+  "cloudfunctionRoot": "cloudfunctions/",
   "packOptions": {
     "ignore": [
+      { "value": "cloudfunctions", "type": "folder" },
       { "value": "docs", "type": "folder" },
       { "value": "tests", "type": "folder" },
       { "value": "debug.log", "type": "file" },

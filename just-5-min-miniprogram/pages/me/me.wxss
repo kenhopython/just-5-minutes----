@@ -4,7 +4,8 @@
 .insight { background:linear-gradient(120deg,#DCEEE1,#F3F0DC); padding:36rpx; position:relative; overflow:hidden; }
 .insight .heading { font-size:42rpx; color:#244D3C; }
 .insight .sub { color:#486654; margin:4rpx 0 26rpx; }
-.insight button { width:230rpx; }
+.chat-cta { display:inline-flex; align-items:center; gap:24rpx; border-radius:44rpx; color:white; background:#31674F; font-weight:600; padding:18rpx 34rpx; }
+.chat-cta text { font-size:32rpx; }
 .highlights { display:grid; grid-template-columns:1fr 1fr; gap:16rpx; margin:22rpx 0 6rpx; }
 .highlights>view { background:#F4F6F2; border-radius:20rpx; padding:20rpx; }
 .highlight { font-size:27rpx; color:#355B46; font-weight:600; margin-top:8rpx; word-break:break-all; }
@@ -33,4 +34,3 @@
 .menu .between:last-child { border:0; }
 .input { margin:26rpx 0; }
 .conclusion { padding:18rpx 0; border-bottom:1rpx solid #F1EEE8; word-break:break-all; }
-.advice { background:#EFF5EB; color:#315C41; margin-top:24rpx; padding:22rpx; border-radius:24rpx; }

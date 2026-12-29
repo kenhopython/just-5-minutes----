@@ -1,0 +1,54 @@
+<view class="chat-page enter" style="height:calc(100vh - {{keyboard}}px)">
+  <view class="chat-head">
+    <view class="mode {{online?'connected':''}}" aria-role="status">
+      <view class="light"></view>{{checking?'正在连接':online?'在线问答':'本地分析'}}
+    </view>
+    <view wx:if="{{!checking && !online}}" class="reconnect tap" bindtap="checkService" aria-role="button">重新连接</view>
+    <view class="flex"></view>
+    <view wx:if="{{turns.length || draft}}" class="new-chat tap" bindtap="resetChat" aria-role="button">＋ 新对话</view>
+  </view>
+  <scroll-view class="conversation" scroll-y enhanced show-scrollbar="{{false}}" scroll-into-view="{{scrollTarget}}" scroll-with-animation>
+    <view wx:if="{{!turns.length}}" class="welcome">
+      <image class="mascot" src="/assets/xiaowu.svg" mode="aspectFit" />
+      <view class="hello">你好，我是小五</view>
+      <view class="lead">今天想从哪里开始？</view>
+      <view class="suggestions">
+        <view wx:for="{{questions}}" wx:key="*this" data-index="{{index}}" class="question tap" bindtap="suggest" aria-role="button">
+          <view class="topic topic-{{index}}"></view>
+          <text class="flex">{{item}}</text><text class="ask-arrow">↗</text>
+        </view>
+      </view>
+    </view>
+    <view class="history" wx:else>
+      <view wx:for="{{turns}}" wx:key="index" class="turn">
+        <view class="user-line"><text class="bubble user" user-select>{{item.question}}</text></view>
+        <view class="assistant-line">
+          <image class="avatar" src="/assets/xiaowu.svg" mode="aspectFit"/>
+          <view class="flex">
+            <view class="speaker">小五 <text wx:if="{{!item.pending}}">· {{item.source==='online'?'AI 分析':'本地分析'}}</text></view>
+            <view wx:if="{{item.pending}}" class="bubble pending"><view></view><view></view><view></view></view>
+            <text wx:else class="bubble answer" user-select>{{item.answer}}</text>
+            <view class="retry" wx:if="{{item.failed}}">
+              在线回复暂不可用
+              <text wx:if="{{index===turns.length-1}}" class="tap" bindtap="retry" aria-role="button">重试</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view id="bottom"></view>
+  </scroll-view>
+  <view class="composer {{keyboard?'raised':''}}">
+    <view class="stats-toggle tap" bindtap="toggleStats" aria-role="button" aria-pressed="{{withStats}}">
+      <view class="tick {{withStats?'on':''}}">{{withStats?'✓':''}}</view>结合学习统计
+    </view>
+    <view class="compose-box">
+      <textarea class="prompt" value="{{draft}}" maxlength="1000" auto-height show-confirm-bar="{{false}}"
+        placeholder="问问小五…" placeholder-class="placeholder" confirm-type="send" disabled="{{pending}}"
+        adjust-position="{{false}}" bindkeyboardheightchange="keyboardChanged" bindinput="input" bindconfirm="submit" />
+      <button wx:if="{{pending}}" class="send stop" bindtap="stop" aria-label="停止等待"><view></view></button>
+      <button wx:else class="send" disabled="{{!canSend || checking}}" bindtap="submit" aria-label="发送"><view class="up"></view></button>
+    </view>
+    <view class="note">{{online?'AI 回答仅供参考，请核对重要信息':checking?'':'本地模式可回顾专注时长、完成率和卡点'}}</view>
+  </view>
+</view>
