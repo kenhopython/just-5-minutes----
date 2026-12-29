@@ -182,11 +182,22 @@ async function run() {
   const schedule=page('schedule');
   assert.deepEqual(schedule.data.filterItems,tasks.data.filterItems);
   const dayCell=schedule.data.grid.find(cell=>cell.day===today);
-  assert.ok(dayCell.lead && dayCell.extra>=2 && dayCell.hasTask);
-  assert.equal(dayCell.ghostTitle,undefined);
+  assert.equal(dayCell.marks.length,3);
+  assert.equal(dayCell.extra,schedule.data.current.length-3);
+  assert.ok(dayCell.hasTask);
+  assert.ok(!JSON.stringify(schedule.data.grid).includes('旧日程'));
   assert.ok(!JSON.stringify(schedule.data.grid).includes(task.title));
   assert.ok(schedule.data.related.length);assert.ok(schedule.data.reminders.length);
+  assert.equal(schedule.data.panel,'');
+  if(process.argv[2]){
+    const month=schedule.render();
+    assert.ok(month.includes('event-dot') && month.includes('今明提醒'));
+    assert.ok(!month.includes('旧日程') && !month.includes(task.title));
+  }
+  schedule.revealReminders();
+  if(process.argv[2])assert.ok(schedule.render().includes('旧日程'));
   schedule.dismiss(ds({id:'one'}));assert.equal(schedule.data.reminders.length,0);
+  assert.equal(schedule.data.panel,'');
   assert.equal(schedule.changeView,undefined);assert.ok([35,42].includes(schedule.data.grid.length));
   const caption=require('../utils/calendar-caption');
   assert.equal(caption('2026-12-28').caption,'二十');
@@ -220,6 +231,7 @@ async function run() {
     assert.ok(schedule.render().includes('filter-chip'));
     assert.ok(!tasks.render().includes('calendar arrive'));
     assert.ok(schedule.render().includes('相关事项'));
+    assert.ok(schedule.render().includes('旧日程'));
   }
   schedule.openEntry(ds({id:'one'}));assert.ok(last.includes('schedule-edit'));
   const details=page('schedule-edit',{id:'one'});

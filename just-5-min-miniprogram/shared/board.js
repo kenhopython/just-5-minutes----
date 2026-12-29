@@ -9,10 +9,9 @@ const statuses = [
 const dateOrder = (a,b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
 const byState = (a,b) => Number(a.finished) - Number(b.finished);
 
-function stripe(row) {
-  if (!row) return null;
+function mark(row, slot) {
   const color = /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : '#547B68';
-  return { title:row.title, color, finished:row.finished };
+  return { slot, color, finished:row.finished };
 }
 
 function calendar(date, rows, secondary, today, cellHeight) {
@@ -34,11 +33,11 @@ function calendar(date, rows, secondary, today, cellHeight) {
     grid.push({
       day, ...caption(day), num:Number(day.slice(-2)), outside:day.slice(0,7)!==date.slice(0,7),
       today:day===today, selected:day===date, hasTask,
-      lead:stripe(items[0]), extra:Math.max(0,items.length-1)
+      marks:items.slice(0,3).map(mark), extra:Math.max(0,items.length-3)
     });
   }
-  return { grid, cellHeight, weeks, current, related, progress, hasTasks:grid.some(c=>c.hasTask), month:date.slice(0,7),
-    year:y, monthLabel:m+'月',
+  return { grid, cellHeight, weeks, current, related, progress, month:date.slice(0,7),
+    year:y, monthLabel:m+'月', dayCaption:caption(date).caption,
     dateLabel:ui.displayDate(date)+(date===today?' · 今天':'') };
 }
 
@@ -55,7 +54,7 @@ function reminders(events, today) {
   return events.filter(e => !e.finished && (e.date === today || e.date === tomorrow)
     && e.labels.some(tag => ['exam','homework'].includes(tag.id) || /测验|作业|考试/.test(tag.name))
     && !prefs.hiddenReminders.includes(e.id + today))
-    .slice(0,2).map(e => ({ id:e.id, label:(e.date === today ? '今天' : '明天') + ' · ' + e.title }));
+    .map(e => ({ id:e.id, label:(e.date === today ? '今天' : '明天') + ' · ' + e.title }));
 }
 
 module.exports = function createBoard(name) {
@@ -64,7 +63,7 @@ module.exports = function createBoard(name) {
   return {
     data: {
       task, kind, week, statuses,
-      status:'', tag:'', date:'', grid:[], groups:[], current:[], related:[], cellHeight:196,
+      status:'', tag:'', date:'', grid:[], groups:[], current:[], related:[], cellHeight:126,
       panel:'', navTop:36, navRight:98,
       filterItems:[], filterIndex:0, reminders:[], hidden:{}, flash:'', checking:'', checkValue:false
     },
@@ -95,10 +94,7 @@ module.exports = function createBoard(name) {
         if (pending.message) ui.toast(pending.message);
       }
       this.refreshFromStorage();
-      if (pending && pending.kind === kind && pending.id) {
-        if (!task) this.revealDay();
-        else wx.nextTick(() => this.revealSaved());
-      }
+      if (task && pending && pending.kind === kind && pending.id) wx.nextTick(() => this.revealSaved());
     },
     onHide() { this.setData({ flash:'', panel:'' }); },
     onResize() {
@@ -122,7 +118,7 @@ module.exports = function createBoard(name) {
         .exec(([box, button, view]) => {
           if (!box || !button || !view || task || !box.width) return;
           const available = button.top - box.top - view.scrollTop;
-          const height = Math.max(140,Math.min(218,Math.floor((available*702/box.width-50)/this.data.weeks)));
+          const height = Math.max(104,Math.min(170,Math.floor((available*702/box.width-26)/this.data.weeks)));
           if (height !== this.data.cellHeight) {
             this.setData({ cellHeight:height });
             this.refreshFromStorage();
@@ -148,7 +144,8 @@ module.exports = function createBoard(name) {
       const schedules = store.getSchedules().filter(matches).map(s=>ui.decorate(s,'schedules',tags,people)).sort(dateOrder);
       const data = { date,tag,filterItems,filterIndex,reminders:reminders(schedules,today),
         ...calendar(date,schedules.sort(byState),tasks,today,this.data.cellHeight) };
-      const measure = this.data.weeks!==data.weeks || this.data.reminders.length!==data.reminders.length;
+      if (this.data.panel==='reminders' && !data.reminders.length) data.panel='';
+      const measure = this.data.weeks!==data.weeks;
       this.setData(data, () => { if (measure) this.fitCalendar(); });
     },
     selectFilter(e) {
@@ -169,6 +166,7 @@ module.exports = function createBoard(name) {
       this.revealDay();
     },
     revealDay() { this.setData({panel:'day'}); },
+    revealReminders() { this.setData({panel:'reminders'}); },
     closePanel() { this.setData({panel:''}); },
     stopTap() {},
     pickMonth(e) {
