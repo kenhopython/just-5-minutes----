@@ -1,5 +1,6 @@
 const store = require('../utils/storage');
 const ui = require('../utils/ui');
+const caption = require('../utils/calendar-caption');
 const week = ['日','一','二','三','四','五','六'];
 const statuses = [
   { id: '', name: '全部' }, { id: 'todo', name: '待开始' },
@@ -8,29 +9,37 @@ const statuses = [
 const dateOrder = (a,b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
 const byState = (a,b) => Number(a.finished) - Number(b.finished);
 
+function stripe(row) {
+  if (!row) return null;
+  const color = /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : '#547B68';
+  return { title:row.title, color, finished:row.finished };
+}
+
 function calendar(date, rows, secondary, today, cellHeight) {
   const [y,m] = date.split('-').map(Number);
   const first = new Date(y,m-1,1);
-  const limit = cellHeight < 122 ? 1 : 2;
+  const weeks = Math.max(5, Math.ceil((first.getDay()+new Date(y,m,0).getDate())/7));
+  const monthly = rows.filter(item=>item.date.slice(0,7)===date.slice(0,7));
+  const completed = monthly.filter(item=>item.finished).length;
+  const progress = { total:monthly.length, completed,
+    percent:monthly.length ? Math.round(100*completed/monthly.length) : 0 };
   const grid = [];
   const current = rows.filter(r => r.date === date);
   const related = secondary.filter(r => r.date === date ||
     current.some(primary => primary.linkedTaskId === r.id));
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < weeks*7; i++) {
     const day = store.addDaysYMD(first,i-first.getDay());
     const items = rows.filter(r => r.date === day);
-    const ghosts = secondary.filter(r => r.date === day);
+    const hasTask = secondary.some(r=>r.date===day && !r.finished);
     grid.push({
-      day, num: Number(day.slice(-2)), outside: day.slice(0,7) !== date.slice(0,7),
-      today: day === today, selected: day === date, related: ghosts.length > 0,
-      ghostTitle:ghosts.length && items.length<=1 ? ghosts[0].title : '',
-      items: items.slice(0,limit).map(row => ({
-        id: row.id, title: row.title, color: row.color, finished: row.finished
-      })), extra: Math.max(items.length-limit,0)
+      day, ...caption(day), num:Number(day.slice(-2)), outside:day.slice(0,7)!==date.slice(0,7),
+      today:day===today, selected:day===date, hasTask,
+      lead:stripe(items[0]), extra:Math.max(0,items.length-1)
     });
   }
-  return { grid, cellHeight, current, related, hasGhosts:grid.some(cell=>cell.related), monthLabel: y + '年' + m + '月',
-    dateLabel: ui.displayDate(date) + (date === today ? ' · 今天' : '') };
+  return { grid, cellHeight, weeks, current, related, progress, hasTasks:grid.some(c=>c.hasTask), month:date.slice(0,7),
+    year:y, monthLabel:m+'月',
+    dateLabel:ui.displayDate(date)+(date===today?' · 今天':'') };
 }
 
 function taskGroups(rows,tags) {
@@ -55,8 +64,17 @@ module.exports = function createBoard(name) {
   return {
     data: {
       task, kind, week, statuses,
-      status:'', tag:'', date:'', grid:[], groups:[], current:[], related:[], cellHeight:108,
-      tags:[], reminders:[], hidden:{}, flash:'', checking:'', checkValue:false
+      status:'', tag:'', date:'', grid:[], groups:[], current:[], related:[], cellHeight:196,
+      panel:'', navTop:36, navRight:98,
+      filterItems:[], filterIndex:0, reminders:[], hidden:{}, flash:'', checking:'', checkValue:false
+    },
+    onLoad() { if (!task) this.measureHeader(); },
+    measureHeader() {
+      const menu = wx.getMenuButtonBoundingClientRect();
+      const {windowWidth,statusBarHeight} = wx.getWindowInfo();
+      const navTop = menu && menu.top && menu.height ? Math.max(0,menu.top+(menu.height-44)/2) : statusBarHeight || 24;
+      const navRight = menu && menu.left ? windowWidth-menu.left+4 : 98;
+      this.setData({ navTop,navRight });
     },
     onShow() {
       const app = getApp();
@@ -82,8 +100,12 @@ module.exports = function createBoard(name) {
         else wx.nextTick(() => this.revealSaved());
       }
     },
-    onHide() { this.setData({ flash:'' }); },
-    onResize() { if (!task) this.fitCalendar(); },
+    onHide() { this.setData({ flash:'', panel:'' }); },
+    onResize() {
+      if (task) return;
+      this.measureHeader();
+      wx.nextTick(()=>this.fitCalendar());
+    },
     revealSaved() {
       this.createSelectorQuery().select('.row.arrive').boundingClientRect().select('.fab').boundingClientRect()
         .selectViewport().scrollOffset().exec(([row, button, view]) => {
@@ -100,7 +122,7 @@ module.exports = function createBoard(name) {
         .exec(([box, button, view]) => {
           if (!box || !button || !view || task || !box.width) return;
           const available = button.top - box.top - view.scrollTop;
-          const height = Math.max(96, Math.min(130, Math.floor((available * 702 / box.width - 16) / 6)));
+          const height = Math.max(140,Math.min(218,Math.floor((available*702/box.width-50)/this.data.weeks)));
           if (height !== this.data.cellHeight) {
             this.setData({ cellHeight:height });
             this.refreshFromStorage();
@@ -110,24 +132,31 @@ module.exports = function createBoard(name) {
     refreshFromStorage() {
       const tags = store.getTags();
       const people = store.getContacts();
-      const tasks = store.getTasks().map(t => ui.decorate(t,'tasks',tags,people)).sort(byState);
+      const tag = tags.some(t=>t.id===this.data.tag) ? this.data.tag : '';
+      const filterItems = [{key:'',label:'全部'}, ...tags.map(t=>({key:t.id,label:t.name,color:t.color}))];
+      const filterIndex = filterItems.findIndex(t=>t.key===tag);
+      const matches = item=>!tag || item.tagIds.includes(tag);
+      const tasks = store.getTasks().filter(matches).map(t=>ui.decorate(t,'tasks',tags,people)).sort(byState);
       if (task) {
-        const rows = tasks.filter(t => !this.data.status || t.status === this.data.status);
-        this.setData({ groups:taskGroups(rows,tags), count:store.getStats().todayStartCount });
+        const rows = tasks.filter(t=>!this.data.status || t.status===this.data.status);
+        const groups = taskGroups(rows,tags).filter(group=>!tag || group.id===tag);
+        this.setData({tag,filterItems,filterIndex,groups,count:store.getStats().todayStartCount});
         return;
       }
       const today = store.getTodayStr();
       const date = this.data.date || today;
-      const tag = tags.some(t => t.id === this.data.tag) ? this.data.tag : '';
-      const schedules = store.getSchedules().map(s => ui.decorate(s,'schedules',tags,people)).sort(dateOrder);
-      const rows = schedules.filter(s => !tag || s.tagIds.includes(tag)).sort(byState);
-      const data = { date, tag, tags, reminders:reminders(schedules,today),
-        ...calendar(date,rows,tasks,today,this.data.cellHeight) };
-      const measure = !this.data.grid.length || this.data.reminders.length !== data.reminders.length;
+      const schedules = store.getSchedules().filter(matches).map(s=>ui.decorate(s,'schedules',tags,people)).sort(dateOrder);
+      const data = { date,tag,filterItems,filterIndex,reminders:reminders(schedules,today),
+        ...calendar(date,schedules.sort(byState),tasks,today,this.data.cellHeight) };
+      const measure = this.data.weeks!==data.weeks || this.data.reminders.length!==data.reminders.length;
       this.setData(data, () => { if (measure) this.fitCalendar(); });
     },
+    selectFilter(e) {
+      this.setData({ tag:e.currentTarget.dataset.key, hidden:{}, flash:'' });
+      this.refreshFromStorage();
+    },
     filter(e) {
-      this.setData({ [task ? 'status' : 'tag']:e.currentTarget.dataset.id, flash:'' });
+      this.setData({ status:e.currentTarget.dataset.id, flash:'' });
       this.refreshFromStorage();
     },
     fold(e) {
@@ -139,15 +168,38 @@ module.exports = function createBoard(name) {
       this.refreshFromStorage();
       this.revealDay();
     },
-    revealDay() {
-      wx.nextTick(() => wx.pageScrollTo({ selector:'.day-detail', duration:240 }));
+    revealDay() { this.setData({panel:'day'}); },
+    closePanel() { this.setData({panel:''}); },
+    stopTap() {},
+    pickMonth(e) {
+      const month = e.detail.value.slice(0,7);
+      const today = store.getTodayStr();
+      this.goToDate(month===today.slice(0,7) ? today : month+'-01');
     },
-    shiftMonth(e) {
-      const step = Number(e.currentTarget.dataset.step);
+    beginSwipe(e) {
+      this.touch = e.touches.length===1 ? e.touches[0] : null;
+    },
+    endSwipe(e) {
+      const start = this.touch;
+      this.touch = null;
+      if (!start || !e.changedTouches.length) return;
+      const end = e.changedTouches[0];
+      const delta = end.clientX-start.clientX;
+      if (Math.abs(delta)>48 && Math.abs(delta)>1.5*Math.abs(end.clientY-start.clientY)) {
+        this.moveMonth(delta<0 ? 1 : -1);
+      }
+    },
+    shiftMonth(e) { this.moveMonth(Number(e.currentTarget.dataset.step)); },
+    moveMonth(step) {
       const [year,month] = this.data.date.split('-').map(Number);
-      const date = step ? store.formatDateYMD(new Date(year,month-1+step,1)) : store.getTodayStr();
-      this.setData({ date, flash:'' });
+      const next = new Date(year,month-1+step,1);
+      if (step && (next.getFullYear()<1900 || next.getFullYear()>2100)) return;
+      this.goToDate(step ? store.formatDateYMD(next) : store.getTodayStr());
+    },
+    goToDate(date) {
+      this.setData({date, flash:'', panel:''});
       this.refreshFromStorage();
+      wx.pageScrollTo({scrollTop:0,duration:150});
     },
     add() {
       ui.edit(kind, !task ? { date:this.data.date } : {});

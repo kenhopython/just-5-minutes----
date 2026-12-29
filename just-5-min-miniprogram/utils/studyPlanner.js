@@ -49,8 +49,8 @@ function distance(a, b) {
 }
 
 function describeDistance(m) {
-  if (m < 50) return '< 50 m';
-  return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km';
+  if (m < 50) return '不足 50 米';
+  return m < 995 ? Math.round(m / 10) * 10 + ' 米' : (m / 1000).toFixed(1) + ' 公里';
 }
 
 module.exports = { distance, describeDistance, describeHours, opening, macauTime, clock };

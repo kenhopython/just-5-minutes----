@@ -135,21 +135,54 @@ async function run() {
   tasks.openEntry(ds({id:task.id}));assert.ok(last.includes('task-edit'));
   tasks.filter(ds({id:'done'}));assert.ok(!tasks.data.groups.some(g=>g.rows.some(r=>r.id===task.id)));
   tasks.filter(ds({id:''}));
+  tasks.selectFilter(ds({key:task.tagIds[0]}));
+  assert.equal(tasks.data.groups.length,1);
+  assert.equal(tasks.data.groups[0].id,task.tagIds[0]);
+  tasks.filter(ds({id:'done'}));assert.ok(!tasks.data.groups.length);
+  tasks.filter(ds({id:''}));tasks.selectFilter(ds({key:''}));
   tasks.check(ds({id:task.id}));await pause(245);
   assert.equal(storage.getTaskById(task.id).status,'done');
   assert.ok(!storage.getScheduleById('one').done);
   storage.toggleEntry('tasks',task.id);
   const schedule=page('schedule');
+  assert.deepEqual(schedule.data.filterItems,tasks.data.filterItems);
+  const dayCell=schedule.data.grid.find(cell=>cell.day===today);
+  assert.ok(dayCell.lead && dayCell.extra>=2 && dayCell.hasTask);
+  assert.equal(dayCell.ghostTitle,undefined);
+  assert.ok(!JSON.stringify(schedule.data.grid).includes(task.title));
   assert.ok(schedule.data.related.length);assert.ok(schedule.data.reminders.length);
   schedule.dismiss(ds({id:'one'}));assert.equal(schedule.data.reminders.length,0);
-  assert.equal(schedule.changeView,undefined);assert.equal(schedule.data.grid.length,42);
+  assert.equal(schedule.changeView,undefined);assert.ok([35,42].includes(schedule.data.grid.length));
+  const caption=require('../utils/calendar-caption');
+  assert.equal(caption('2026-12-28').caption,'二十');
+  assert.equal(caption('2026-12-27').caption,'53周');
+  assert.equal(caption('2026-12-22').caption,'冬至');
+  assert.equal(caption('2026-02-17').caption,'春节');
+  assert.equal(caption('2026-02-16').caption,'除夕');
+  schedule.pickMonth({detail:{value:'2026-12'}});
+  assert.equal(schedule.data.grid.length,35);
+  assert.equal(schedule.data.grid[0].day,'2026-11-29');
+  schedule.beginSwipe({touches:[{clientX:225,clientY:220}]});
+  schedule.endSwipe({changedTouches:[{clientX:72,clientY:210}]});
+  assert.equal(schedule.data.month,'2027-01');
+  assert.equal(schedule.data.grid.length,42);
+  schedule.selectFilter(ds({key:'exam'}));
+  assert.equal(schedule.data.panel,'');assert.equal(schedule.data.tag,'exam');
+  assert.equal(schedule.data.filterItems[schedule.data.filterIndex].key,'exam');
+  schedule.selectFilter(ds({key:''}));schedule.shiftMonth(ds({step:0}));
+  assert.equal(schedule.data.date,today);
+  schedule.selectDay(ds({date:today}));assert.equal(schedule.data.panel,'day');
   assert.equal(schedule.data.groups.length,0);
   assert.ok(schedule.data.current.some(s=>s.id==='one'));
   assert.ok(schedule.data.related.some(t=>t.id===task.id));
   const markup=read('shared/board.wxml');
+  assert.match(markup,/filter-bar\.wxml/);
+  assert.match(read('pages/study-room/study-room.wxml'),/filter-bar\.wxml/);
   assert.doesNotMatch(markup,/changeView|segment-item|data-mode=/);
-  assert.doesNotMatch(markup.slice(markup.indexOf('class="related arrive"'),markup.indexOf('class="fab"')),/bindtap|catchtap/);
+  assert.doesNotMatch(markup.slice(markup.indexOf('class="related arrive"'),markup.indexOf('class="primary add-date"')),/bindtap|catchtap/);
   if(process.argv[2]) {
+    assert.ok(tasks.render().includes('filter-chip'));
+    assert.ok(schedule.render().includes('filter-chip'));
     assert.ok(!tasks.render().includes('calendar arrive'));
     assert.ok(schedule.render().includes('相关事项'));
   }
@@ -188,9 +221,11 @@ async function run() {
   storage.writeEntry('tasks',{id:task.id},true);
   assert.equal(storage.getScheduleById('one').linkedTaskId,'');
   const room=page('study-room');
+  if(process.argv[2])assert.ok(room.render().includes('filter-chip'));
   assert.equal(room.data.rows.length,19);assert.ok(room.data.markers.length);
   const local=require('../pages/study-room/local-map');
   assert.equal(room.data.online,false);
+  assert.equal(room.data.filterItems[room.data.filterIndex].key,'all');
   assert.equal(room.data.localPins.length,3);
   assert.equal(room.data.chart.tiles.length,0);
   for(let x=0;x<7;x++)for(let y=0;y<10;y++){
@@ -224,7 +259,7 @@ async function run() {
   room.moveMap({touches:[{clientX:100,clientY:100},{clientX:200,clientY:100}]});
   assert.equal(room.data.chart.scale,14);
   room.endMap();
-  room.onCategory(ds({key:'room'}));assert.equal(room.data.rows.length,2);
+  room.selectFilter(ds({key:'room'}));assert.equal(room.data.filterItems[room.data.filterIndex].key,'room');assert.equal(room.data.rows.length,2);
   room.resetMap();room.onMarker({detail:{markerId:13}});
   assert.equal(room.data.related.length,1);
   room.change({currentTarget:{dataset:{field:'date'}},detail:{value:storage.addDaysYMD(new Date(),1)}});
@@ -243,7 +278,9 @@ async function run() {
   nearby.onShow();
   assert.equal(calls,1);
   assert.equal(nearby.data.locationState,'gps');
-  assert.equal(nearby.data.nearest.length,3);
+  assert.deepEqual(nearby.data.nearest.map(p=>p.category),['library','room']);
+  assert.ok(nearby.data.nearest.every(p=>p.distanceText && p.name));
+  assert.equal(nearby.data.nearest[0].distanceText,'110 米');
   assert.ok(nearby.data.rows.every((r,i,a)=>!i || r.meters>=a[i-1].meters));
   assert.equal(nearby.data.chosen,nearby.data.rows[0]);
   assert.ok(nearby.data.shopLabels.length>0);
@@ -251,10 +288,18 @@ async function run() {
   assert.deepEqual(nearby.origin,pos);
   for (const first of nearby.data.nearest) {
     assert.ok(first.kind);
-    nearby.onCategory(ds({key:first.category}));
+    nearby.selectFilter(ds({key:first.category}));
     assert.equal(nearby.data.chosen.id,first.id);
   }
+  nearby.selectFilter(ds({key:'all'}));
+  nearby.retryLocation();
+  locationRequest.success({latitude:22.195572,longitude:113.546889});
+  assert.equal(nearby.data.rows[0].category,'cafe');
+  assert.equal(nearby.data.chosen.id,nearby.data.nearest[0].id);
+  assert.notEqual(nearby.data.chosen.category,'cafe');
   nearby.selectPlace(18);
+  assert.equal(nearby.data.chosen.category,'cafe');
+  assert.equal(nearby.data.chosen.distanceText,'不足 50 米');
   nearby.beginMap({touches:[{clientX:0,clientY:0},{clientX:30,clientY:0}]});
   nearby.moveMap({touches:[{clientX:0,clientY:0},{clientX:200,clientY:0}]});
   nearby.endMap();
@@ -280,6 +325,8 @@ async function run() {
   wx.getSetting=o=>o.success({authSetting:{'scope.userLocation':false}});
   nearby.retryLocation();locationRequest.fail();
   assert.equal(nearby.data.locationState,'denied');
+  assert.equal(nearby.data.nearest.length,0);
+  assert.equal(nearby.data.chosen.distanceText,'');
   wx.openSetting=o=>o.success({authSetting:{'scope.userLocation':true}});
   nearby.retryLocation();
   assert.equal(nearby.data.locationState,'loading');

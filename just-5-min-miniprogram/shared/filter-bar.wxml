@@ -1,0 +1,11 @@
+<scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="{{filterIndex===0?'filter-0':''}}">
+  <view class="filter-track">
+    <view wx:for="{{filterItems}}" wx:key="key" id="filter-{{index}}" class="filter-hit tap"
+      data-key="{{item.key}}" bindtap="selectFilter" aria-role="button" aria-label="{{item.label}}{{filterIndex===index?'，已选中':''}}">
+      <view class="filter-chip {{filterIndex===index?'filter-active':''}}">
+        <view wx:if="{{item.color}}" class="filter-dot" style="background:{{item.color}}"></view>
+        <text class="truncate">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+</scroll-view>

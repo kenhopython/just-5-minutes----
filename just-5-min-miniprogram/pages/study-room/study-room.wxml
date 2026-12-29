@@ -3,14 +3,7 @@
     <picker range="{{areas}}" value="{{area}}" bindchange="onArea">
       <view class="district">{{areas[area]}}<view class="chevron"></view></view>
     </picker>
-    <scroll-view class="filters" scroll-x enhanced show-scrollbar="{{false}}">
-      <view class="map-chips">
-        <view wx:for="{{categories}}" wx:key="key" class="chip tap {{category === item.key ? 'active' : ''}}"
-          data-key="{{item.key}}" bindtap="onCategory" aria-role="button">
-          <view wx:if="{{item.color}}" class="dot" style="background: {{item.color}}"></view>{{item.label}}
-        </view>
-      </view>
-    </scroll-view>
+    <include src="../../shared/filter-bar.wxml" />
   </view>
 
   <view class="map-box">
@@ -59,12 +52,19 @@
     <view class="link map-switch" bindtap="toggleMap">{{online?'切回离线图':'腾讯街道图'}} ›</view>
     <view class="link" bindtap="resetMap">复位</view>
   </view>
-  <view class="near-caption">{{offMap?'起点在地图范围外 · 显示至澳门地点的直线距离':hasOrigin?(manualOrigin?'自选起点':locationState==='gps'?'我的位置':'上次定位')+' · 按直线距离排序':'点地图空白处选起点'}}{{!online && chart.scale<13 && !offMap?' · 放大查看商户':''}}</view>
+  <view class="near-caption">
+    <block wx:if="{{hasOrigin}}">
+      <text wx:if="{{nearest.length}}" class="near-title">{{offMap?'澳门自修地点':'附近推荐'}}</text>
+      {{offMap?'起点在地图范围外 · 直线距离':(manualOrigin?'自选起点':locationState==='gps'?'我的位置':'上次定位')+' · 按直线距离排序'}}
+    </block>
+    <block wx:elif="{{locationState==='loading'}}">正在查找附近的自修室和图书馆…</block>
+    <block wx:else>开启定位或点地图空白处选起点，查看附近推荐和距离</block>
+  </view>
   <view class="nearest" wx:if="{{nearest.length}}">
     <view wx:for="{{nearest}}" wx:key="id" data-id="{{item.id}}" bindtap="onPickRow"
       class="nearest-item tap {{item.id===chosen.id?'closest':''}}" aria-role="button">
-      <view>最近{{item.kind}}</view>
-      <view class="near-distance">{{item.distanceText}}</view>
+      <view class="near-line"><text>最近{{item.kind}}</text><text class="near-distance">{{item.distanceText}}</text></view>
+      <view class="near-name">{{item.name}}</view>
     </view>
   </view>
 
@@ -82,7 +82,7 @@
       </view>
     </view>
     <view class="place-meta">
-      <text wx:if="{{chosen.distanceText}}" class="meters">{{chosen.distanceText}}</text>
+      <text wx:if="{{chosen.distanceText}}" class="meters">直线 {{chosen.distanceText}}</text>
       <text>{{chosen.dateHours === '当天休馆' || chosen.dateHours === '时段待确认' ? chosen.dateHours : '当日 ' + chosen.dateHours}}</text>
     </view>
     <view class="hint">{{chosen.hint}}</view>

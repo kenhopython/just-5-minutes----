@@ -1,0 +1,9 @@
+.filter-scroll { width:100%; white-space:nowrap; min-width:0; height:88rpx; }
+.filter-track,.filter-hit,.filter-chip { display:flex; align-items:center; }
+.filter-track { gap:12rpx; min-width:100%; }
+.filter-hit { height:88rpx; flex:none; }
+.filter-chip { height:66rpx; min-width:96rpx; max-width:280rpx; padding:0 21rpx; justify-content:center;
+  border-radius:40rpx; background:#EFECE6; color:#60594F; font-size:25rpx; font-weight:500; transition:background-color 180ms,color 180ms; }
+.filter-dot { width:14rpx; height:14rpx; background:#928B81; border-radius:50%; flex:none; margin-right:10rpx; }
+.filter-active { background:#345E4C; color:#FFF; font-weight:650; }
+.filter-active .filter-dot { box-shadow:0 0 0 2rpx #FFFFFFB3; }

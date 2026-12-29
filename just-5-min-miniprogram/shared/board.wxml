@@ -28,7 +28,19 @@
   </view>
 </template>
 
-<view class="page board enter">
+<view class="page board enter {{task?'':'month-page'}}" style="{{task?'':'padding-top:'+navTop+'px'}}">
+  <view wx:if="{{!task}}" class="month-bar" style="padding-right:{{navRight}}px">
+    <picker mode="date" fields="month" start="1900-01" end="2100-12" value="{{month}}" bindchange="pickMonth">
+      <view class="month-name tap" aria-label="选择月份，{{year}}年{{monthLabel}}">
+        <text>{{monthLabel}}</text><text class="year">{{year}}</text><view class="month-arrow"></view>
+      </view>
+    </picker>
+    <view class="flex"></view>
+    <view class="month-tool tap" bindtap="shiftMonth" data-step="-1" aria-label="上个月" aria-role="button">‹</view>
+    <view class="month-tool jump-today tap" bindtap="shiftMonth" data-step="0" aria-label="回到今天" aria-role="button">今天</view>
+    <view class="month-tool tap" bindtap="shiftMonth" data-step="1" aria-label="下个月" aria-role="button">›</view>
+  </view>
+  <include src="./filter-bar.wxml" />
   <view class="tips" wx:for="{{reminders}}" wx:key="id">
     <view class="flex truncate tap" bindtap="openEntry" data-id="{{item.id}}">{{item.label}} ›</view>
     <view class="link" bindtap="practice" data-id="{{item.id}}"><view class="play"></view>练习 5 分钟</view>
@@ -41,42 +53,32 @@
         class="status tap {{status===item.id?'current-status':''}}">{{item.name}}</view>
     </view>
   </view>
-  <scroll-view wx:else class="tag-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-    <view class="options">
-      <view class="pill {{!tag?'picked':''}}" data-id="" bindtap="filter">全部</view>
-      <view wx:for="{{tags}}" wx:key="id" class="pill {{item.id===tag?'picked':''}}" data-id="{{item.id}}" bindtap="filter">
-        <view class="dot" style="background:{{item.color}}"></view>{{item.name}}
-      </view>
-    </view>
-  </scroll-view>
   <block wx:if="{{!task}}">
-    <view class="between month">
-      <view class="icon-btn" bindtap="shiftMonth" data-step="-1" aria-label="上个月"><view class="disc">‹</view></view>
-      <text class="heading">{{monthLabel}}</text>
-      <view class="icon-btn" bindtap="shiftMonth" data-step="1" aria-label="下个月"><view class="disc">›</view></view>
-      <view class="flex"></view>
-      <view class="link" bindtap="shiftMonth" data-step="0">今天</view>
-    </view>
-    <view class="week"><text wx:for="{{week}}" wx:key="*this">{{item}}</text></view>
-    <view class="calendar arrive">
-      <view wx:for="{{grid}}" wx:key="day" wx:for-item="cell" class="day tap {{cell.outside?'outside':''}} {{cell.selected?'active-day':''}}"
-        style="height:{{cellHeight}}rpx" data-date="{{cell.day}}" bindtap="selectDay">
-        <view class="date-number {{cell.today?'today':''}}">{{cell.num}}</view>
-        <view class="stripe truncate {{item.finished?'cross':''}}" wx:for="{{cell.items}}" wx:key="id"
-          style="color:{{item.color}};background-color:{{item.color}}18">{{item.title}}</view>
-        <view wx:if="{{cell.ghostTitle}}" class="stripe ghost-title truncate">{{cell.ghostTitle}}</view>
-        <view class="indicators">
-          <view wx:if="{{cell.related && !cell.ghostTitle}}" class="ghost-dot"></view>
+    <view class="month-card">
+    <view class="week"><text wx:for="{{week}}" wx:key="*this">周{{item}}</text></view>
+    <view class="calendar arrive" bindtouchstart="beginSwipe" bindtouchend="endSwipe">
+      <view wx:for="{{grid}}" wx:key="day" wx:for-item="cell" class="day tap {{cell.outside?'outside':''}}"
+        style="height:{{cellHeight}}rpx" data-date="{{cell.day}}" bindtap="selectDay" aria-role="button" aria-label="{{cell.day}} {{cell.caption}}">
+        <view class="date-badge {{cell.today?'today':cell.selected?'selected-day':''}}">
+          <text class="date-number">{{cell.num}}</text>
+          <text class="caption {{cell.holiday?'holiday':''}}">{{cell.caption}}</text>
+        </view>
+        <view wx:if="{{cell.lead}}" class="stripe truncate {{cell.lead.finished?'cross':''}}"
+          style="background-color:{{cell.lead.color}}20;border-left-color:{{cell.lead.color}}">{{cell.lead.title}}</view>
+        <view class="day-marks">
+          <view wx:if="{{cell.hasTask}}" class="task-dot" aria-label="有待办事项"></view>
           <text wx:if="{{cell.extra}}">+{{cell.extra}}</text>
         </view>
       </view>
     </view>
-    <view class="day-detail">
-      <view class="date-header">{{dateLabel}} · 日程<text class="legend" wx:if="{{hasGhosts}}">灰色为事项</text></view>
-      <view class="group-box" wx:if="{{current.length}}">
-        <template is="entry" wx:for="{{current}}" wx:key="id" data="{{row:item,showDate:false,checking,checkValue,flash,deleting}}" />
-      </view>
-      <view wx:else class="empty">当天暂无日程</view>
+    </view>
+    <view class="month-summary">
+      <block wx:if="{{progress.total}}">
+        <view class="summary-label">{{monthLabel}}已完成　<text>{{progress.completed}} / {{progress.total}}</text></view>
+        <view class="progress-track"><view style="width:{{progress.percent}}%"></view></view>
+      </block>
+      <view class="summary-hint" wx:else>{{tag?'本月没有符合筛选的日程':'点日期安排日程，左右滑动换月'}}</view>
+      <view wx:if="{{hasTasks}}" class="legend"><view class="task-dot"></view>待办事项</view>
     </view>
   </block>
   <block wx:else>
@@ -93,12 +95,27 @@
       </view></view>
     </view>
   </block>
-  <view wx:if="{{!task && related.length}}" class="related arrive">
-    <view class="date-header">相关事项</view>
-    <view class="group-box">
-      <view wx:for="{{related}}" wx:key="id" class="task-note {{item.finished?'finished':''}}">
-        <text class="row-title flex">{{item.title}}</text>
-        <text>{{item.dateLabel}} · {{item.text}}</text>
+  <view wx:if="{{!task}}" class="shade {{panel?'open':''}}" bindtap="closePanel" aria-hidden="{{!panel}}">
+    <view class="sheet calendar-sheet" catchtap="stopTap">
+      <view class="between">
+        <text class="heading">{{dateLabel}}</text>
+        <view class="icon-btn" bindtap="closePanel" aria-label="关闭">×</view>
+      </view>
+      <view wx:if="{{panel==='day'}}" class="day-detail">
+        <view wx:if="{{current.length}}" class="group-box">
+          <template is="entry" wx:for="{{current}}" wx:key="id" data="{{row:item,showDate:false,checking,checkValue,flash,deleting}}" />
+        </view>
+        <view wx:else class="empty">{{tag?'当天没有符合筛选的日程':'当天暂无日程'}}</view>
+        <view wx:if="{{related.length}}" class="related arrive">
+          <view class="date-header">相关事项</view>
+          <view class="group-box">
+            <view wx:for="{{related}}" wx:key="id" class="task-note {{item.finished?'finished':''}}">
+              <text class="row-title flex">{{item.title}}</text>
+              <text>{{item.dateLabel}} · {{item.text}}</text>
+            </view>
+          </view>
+        </view>
+        <button class="primary add-date" bindtap="add">＋ 添加日程</button>
       </view>
     </view>
   </view>

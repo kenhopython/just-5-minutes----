@@ -10,7 +10,7 @@ const { destination } = require('./destination');
 
 Page({
   data: {
-    areas, categories, area: 0, category: 'all', date:'', time:'', today:'',
+    areas, filterItems:categories, filterIndex:0, area: 0, category: 'all', date:'', time:'', today:'',
     related:[],
     latitude: 22.17, longitude: 113.556, scale: 11,
     markers: [], rows: [], chosen: null, hasOrigin: false,
@@ -132,7 +132,11 @@ Page({
       return { ...place, meters, distanceText:this.origin ? describeDistance(meters) : '',
         dateHours:hours === '今日休馆' ? '当天休馆' : hours };
     }).sort((a,b) => a.meters - b.meters);
-    const chosen = rows.find(p => p.id === this.selectedId) || rows[0] || null;
+    // 全部地点仍按距离排列，自动推荐只取各类型最近的自修室和图书馆。
+    const nearest = this.origin && this.data.category === 'all'
+      ? ['room','library'].map(key=>rows.find(p=>p.category===key))
+        .filter(Boolean).sort((a,b)=>a.meters-b.meters) : [];
+    const chosen = rows.find(p=>p.id===this.selectedId) || nearest[0] || rows[0] || null;
     const related = chosen ? storage.getSchedules().filter(s => s.placeId === chosen.id)
       .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time)) : [];
     const open = chosen && opening(chosen.hours,date);
@@ -140,8 +144,6 @@ Page({
     const at = hour*60+minute;
     const outside = !!open && (!open.length || at<open[0] || at>=open[1])
       && !(chosen.hours==='overnight' && at<120);
-    const nearest = this.origin && this.data.category === 'all'
-      ? categories.slice(1).map(c=>rows.find(r=>r.category===c.key)).filter(Boolean) : [];
     const offMap = !!this.origin && !local.contains(this.origin);
     if (focusNearest && this.origin && chosen && !offMap) this.fit([this.origin,chosen]);
     this.setData({ rows, chosen, related, outside, nearest, hasOrigin:!!this.origin, offMap });
@@ -172,8 +174,9 @@ Page({
     this.refresh(true);
   },
 
-  onCategory(e) {
-    this.setData({ category: e.currentTarget.dataset.key });
+  selectFilter(e) {
+    const category = e.currentTarget.dataset.key;
+    this.setData({ category, filterIndex:categories.findIndex(item=>item.key===category) });
     this.filterPlaces();
     this.refresh(true);
   },
@@ -181,7 +184,7 @@ Page({
   resetMap() {
     this.stopLocating();
     this.origin = null;
-    this.setData({ area: 0, category: 'all', locationState:this.locationDenied ? 'denied' : 'cleared', manualOrigin:false });
+    this.setData({ area: 0, category: 'all', filterIndex:0, locationState:this.locationDenied ? 'denied' : 'cleared', manualOrigin:false });
     this.filterPlaces();
     this.refresh();
   },
