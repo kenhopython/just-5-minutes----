@@ -1,17 +1,26 @@
 <view class="page manager enter">
-  <view class="sub">{{people?'仅用于记录一起学习的人':'日程和事项共用，点名称可编辑'}}</view>
+  <view class="sub">{{people?(rows.length>1?'点姓名编辑，拖动右侧把手排序':'仅用于记录一起学习的人'):'日程和事项共用，点名称可编辑'}}</view>
   <view wx:if="{{!rows.length}}" class="empty">点 ＋ 添加{{label}}</view>
-  <view class="card" wx:else>
-    <view wx:for="{{rows}}" wx:key="id" class="line each {{item.id===deleting?'leaving':item.id===flash?'arrive':''}}">
+  <view class="card {{dragFrom>=0?'sorting':''}}" wx:else>
+    <view wx:for="{{rows}}" wx:key="id" class="line each {{people?'contact-item':''}} {{dragFrom===index?'dragging':''}} {{item.id===deleting?'leaving':item.id===flash?'arrive':''}}"
+      style="{{dragFrom>=0?'transform:translateY('+(index===dragFrom?dragOffset:index>dragFrom && index<=dragTo?-dragHeight:index<dragFrom && index>=dragTo?dragHeight:0)+'px)':''}}">
       <view class="flex line tap" data-id="{{item.id}}" bindtap="open">
         <view class="face" style="background:{{item.tint}}">{{people?item.initial:''}}</view>
         <text class="flex">{{item.name}}</text><text class="arrow">›</text>
       </view>
-      <view class="icon-btn {{index===0?'off':''}}" bindtap="move" data-index="{{index}}" data-step="-1" aria-label="上移">↑</view>
-      <view class="icon-btn {{index===rows.length-1?'off':''}}" bindtap="move" data-index="{{index}}" data-step="1" aria-label="下移">↓</view>
+      <block wx:if="{{people}}">
+        <view wx:if="{{rows.length>1}}" class="drag-handle" data-index="{{index}}" aria-label="拖动调整{{item.name}}的位置"
+          catchtouchstart="beginSort" catchtouchmove="moveSort" catchtouchend="finishSort" catchtouchcancel="cancelSort">
+          <view class="grip"></view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="icon-btn {{index===0?'off':''}}" bindtap="move" data-index="{{index}}" data-step="-1" aria-label="上移">↑</view>
+        <view class="icon-btn {{index===rows.length-1?'off':''}}" bindtap="move" data-index="{{index}}" data-step="1" aria-label="下移">↓</view>
+      </block>
     </view>
   </view>
-  <view class="fab" wx:if="{{!visible}}" bindtap="open" aria-label="新增{{label}}">＋</view>
+  <view class="fab" wx:if="{{!visible && dragFrom<0}}" bindtap="open" aria-label="新增{{label}}">＋</view>
   <view class="shade {{visible?'open':''}}" bindtap="close" aria-hidden="{{!visible}}">
     <view class="sheet" catchtap="noop">
       <view class="between"><text class="heading">{{itemId?'编辑':'新增'}}{{label}}</text><view class="icon-btn" bindtap="close">×</view></view>

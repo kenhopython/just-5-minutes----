@@ -1,1 +1,12 @@
 @import "../../shared/manager.wxss";
+
+.contact-item { position:relative; background:#fff; }
+.sorting .contact-item:not(.dragging) { transition:transform 160ms ease-out; }
+.drag-handle { width:92rpx; height:88rpx; display:flex; align-items:center; justify-content:center; touch-action:none; }
+.grip,.grip::before,.grip::after { width:36rpx; height:4rpx; border-radius:4rpx; background:#75887D; }
+.grip { position:relative; }
+.grip::before,.grip::after { content:""; position:absolute; left:0; }
+.grip::before { top:-11rpx; }
+.grip::after { top:11rpx; }
+.contact-item.dragging { z-index:3; background:#ECF5EF; border-color:transparent; border-radius:20rpx; box-shadow:0 8rpx 28rpx #234F3826; transition:none; }
+.dragging .grip,.dragging .grip::before,.dragging .grip::after { background:#31674F; }

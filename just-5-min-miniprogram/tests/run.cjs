@@ -83,6 +83,41 @@ async function run() {
   storage.initStorage();assert.ok(!storage.getTags().find(t=>t.id===oldId));
   const contacts=page('contacts');contacts.open(ds({}));contacts.typeName({detail:{value:'朋友'}});contacts.save();
   const cid=storage.getContacts()[0].id;
+  const originalContacts=storage.getContacts();
+  storage.saveCollection('contacts',originalContacts.concat(
+    {id:'second',name:'测试二',avatarColor:'#777777',openid:''},
+    {id:'third',name:'测试三',avatarColor:'#999999',openid:''}));
+  const sorter=page('contacts');
+  const touch=clientY=>({touches:[{clientY}]});
+  const rects=[0,1,2].map(i=>({top:100+i*60,bottom:160+i*60,height:60}));
+  let measure;
+  sorter.createSelectorQuery=()=>({
+    selectAll(){return this;},boundingClientRect(){return this;},selectViewport(){return this;},
+    scrollOffset(){return this;},exec(fn){measure=()=>fn([rects,{scrollTop:0}]);}
+  });
+  if(process.argv[2]){
+    assert.ok(sorter.render().includes('drag-handle'));
+    assert.ok(!sorter.render().includes('上移'));
+    assert.ok(tags.render().includes('上移'));
+  }
+  const order=()=>storage.getContacts().map(c=>c.id);
+  sorter.beginSort({...ds({index:0}),...touch(130)});measure();
+  sorter.moveSort(touch(300));
+  assert.equal(sorter.data.dragTo,2);
+  assert.deepEqual(order(),[cid,'second','third']);
+  sorter.finishSort();
+  assert.deepEqual(page('contacts').data.rows.map(r=>r.id),['second','third',cid]);
+  sorter.beginSort({...ds({index:2}),...touch(250)});measure();
+  sorter.moveSort(touch(10));sorter.cancelSort();
+  assert.deepEqual(order(),['second','third',cid]);
+  sorter.beginSort({...ds({index:2}),...touch(250)});
+  sorter.moveSort(touch(100));sorter.finishSort();measure();
+  assert.deepEqual(order(),[cid,'second','third']);
+  sorter.beginSort({...ds({index:0}),...touch(130)});measure();
+  sorter.moveSort(touch(145));sorter.onPageScroll({scrollTop:55});
+  assert.equal(sorter.data.dragTo,1);
+  sorter.onHide();assert.equal(sorter.data.dragFrom,-1);
+  storage.saveCollection('contacts',originalContacts);contacts.refreshFromStorage();
   const originalSuggest=breakdown.breakDownWithAI;
   let suggestions=0;
   breakdown.breakDownWithAI=(...args)=>{suggestions++;return originalSuggest(...args);};
